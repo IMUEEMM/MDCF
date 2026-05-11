@@ -1,11 +1,4 @@
 # -*-coding: utf-8 -*-
-"""
-    @Project: IntelligentManufacture
-    @File   : image_processing.py
-    @Author : Pan
-    @E-mail : 390737991@qq.com
-    @Date   : 2019-02-14 15:34:50
-"""
 
 import os
 import copy
@@ -119,7 +112,7 @@ def tensor2image(batch_tensor, index=0):
     image_tensor = batch_tensor[index, :]
     image = np.array(image_tensor, dtype=np.float32)
     image = np.squeeze(image)
-    image = image.transpose(1, 2, 0)  # 通道由[c,h,w]->[h,w,c]
+    image = image.transpose(1, 2, 0) 
     return image
 
 
@@ -153,23 +146,14 @@ def transpose(data):
 
 def untranspose(data):
     if len(data.shape) == 3:
-        data = data.transpose(1, 2, 0)  # 通道由[c,h,w]->[h,w,c]
+        data = data.transpose(1, 2, 0)  
     else:
         data = data.transpose(1, 0)
     return data
 
 
 def pointPolygonTest(point, contour, measureDist=False):
-    """
-    此功能可查找图像中的点与轮廓之间的最短距离.
-    当点在轮廓外时返回负值，当点在内部时返回正值，如果点在轮廓上则返回零
-    :param point: (x,y)
-    :param contour: np.asarray,(num_point,2)
-    :param measureDist: 如果为True，则查找签名距离.
-                        如果为False，则查找该点是在内部还是外部或在轮廓上（它分别返回+1，-1,0）
-    果您不想找到距离，请设置measureDist=False，因为这是一个耗时的过程. 因此，将其设为False可提供2-3倍的加速.
-    :return:
-    """
+   
     contour = np.asarray(contour, dtype=np.int32)
     point = (int(point[0]), int(point[1]))
     dist = cv2.pointPolygonTest(contour, point, measureDist)
@@ -178,7 +162,6 @@ def pointPolygonTest(point, contour, measureDist=False):
 
 def show_batch_image(title, batch_imgs, index=0):
     '''
-    批量显示图片
     :param title:
     :param batch_imgs:
     :param index:
@@ -194,12 +177,6 @@ def show_batch_image(title, batch_imgs, index=0):
 
 
 def show_image(title, rgb_image):
-    '''
-    调用matplotlib显示RGB图片
-    :param title: 图像标题
-    :param rgb_image: 图像的数据
-    :return:
-    '''
     # plt.figure("show_image")
     # print(image.dtype)
     channel = len(rgb_image.shape)
@@ -207,19 +184,13 @@ def show_image(title, rgb_image):
         plt.imshow(rgb_image)
     else:
         plt.imshow(rgb_image, cmap='gray')
-    plt.axis('on')  # 关掉坐标轴为 off
-    plt.title(title)  # 图像题目
+    plt.axis('on')  
+    plt.title(title)  
     plt.show()
 
 
 def cv_show_image(title, image, type='rgb', waitKey=0):
-    '''
-    调用OpenCV显示RGB图片
-    :param title: 图像标题
-    :param image: 输入RGB图像
-    :param type:'rgb' or 'bgr'
-    :return:
-    '''
+   
     img = copy.copy(image)
     channels = img.shape[-1]
     if channels == 3 and type == 'rgb':
@@ -232,21 +203,11 @@ def cv_show_image(title, image, type='rgb', waitKey=0):
 
 
 def image_fliplr(image):
-    '''
-    左右翻转
-    :param image:
-    :return:
-    '''
     image = np.fliplr(image)
     return image
 
 
 def get_prewhiten_image(x):
-    '''
-    图片白化处理
-    :param x:
-    :return:
-    '''
     mean = np.mean(x)
     std = np.std(x)
     std_adj = np.maximum(std, 1.0 / np.sqrt(x.size))
@@ -256,14 +217,12 @@ def get_prewhiten_image(x):
 
 def image_normalization(image, mean=None, std=None):
     '''
-    正则化，归一化
     image[channel] = (image[channel] - mean[channel]) / std[channel]
     :param image: numpy image
     :param mean: [0.5,0.5,0.5]
     :param std:  [0.5,0.5,0.5]
     :return:
     '''
-    # 不能写成:image=image/255
     if isinstance(mean, list):
         mean = np.asarray(mean, dtype=np.float32)
     if isinstance(std, list):
@@ -278,17 +237,8 @@ def image_normalization(image, mean=None, std=None):
 
 
 def data_normalization(data, omin, omax, imin=None, imax=None):
-    '''
-    NORMALIZATION 将数据x归一化到任意区间[ymin,omax]范围的方法
-    :param data:  输入参数x：需要被归一化的数据,numpy
-    :param omin: 输入参数omin：归一化的区间[omin,omax]下限
-    :param omax: 输入参数ymax：归一化的区间[omin,omax]上限
-    :param imin: 输入参数imin的最小值
-    :param imax: 输入参数ymax的最大值
-    :return: 输出参数y：归一化到区间[omin,omax]的数据
-    '''
-    imax = imax if imax is not None else np.max(data)  # %计算最大值
-    imin = imin if imin is not None else np.min(data)  # %计算最小值
+    imax = imax if imax is not None else np.max(data)  
+    imin = imin if imin is not None else np.min(data) 
     y = (omax - omin) * (data - imin) / (imax - imin) + omin
     return y
 
@@ -312,12 +262,7 @@ def cv_image_normalization(image, min_val=0.0, max_val=1.0):
 
 
 def get_prewhiten_images(images_list, normalization=False):
-    '''
-    批量白化图片处理
-    :param images_list:
-    :param normalization:
-    :return:
-    '''
+    
     out_images = []
     for image in images_list:
         if normalization:
@@ -328,22 +273,14 @@ def get_prewhiten_images(images_list, normalization=False):
 
 
 def read_image(filename, resize_height=None, resize_width=None, normalization=False, colorSpace='RGB'):
-    '''
-    读取图片数据,默认返回的是uint8,[0,255]
-    :param filename:
-    :param resize_height:
-    :param resize_width:
-    :param normalization:是否归一化到[0.,1.0]
-    :param colorSpace 输出格式：RGB or BGR
-    :return: 返回的图片数据
-    '''
+
 
     bgr_image = cv2.imread(filename)
     # bgr_image = cv2.imread(filename,cv2.IMREAD_IGNORE_ORIENTATION|cv2.IMREAD_UNCHANGED)
     if bgr_image is None:
         print("Warning: no image:{}".format(filename))
         return None
-    if len(bgr_image.shape) == 2:  # 若是灰度图则转为三通道
+    if len(bgr_image.shape) == 2: 
         print("Warning:gray image", filename)
         bgr_image = cv2.cvtColor(bgr_image, cv2.COLOR_GRAY2BGR)
 
@@ -364,22 +301,14 @@ def read_image(filename, resize_height=None, resize_width=None, normalization=Fa
 
 
 def read_image_pil(filename, resize_height=None, resize_width=None, normalization=False):
-    '''
-    读取图片数据,默认返回的是uint8,[0,255]
-    :param filename:
-    :param resize_height:
-    :param resize_width:
-    :param normalization:是否归一化到[0.,1.0]
-    :param colorSpace 输出格式：RGB or BGR
-    :return: 返回的图片数据
-    '''
+  
 
     rgb_image = Image.open(filename)
     rgb_image = np.asarray(rgb_image)
     if rgb_image is None:
         print("Warning: no image:{}".format(filename))
         return None
-    if len(rgb_image.shape) == 2:  # 若是灰度图则转为三通道
+    if len(rgb_image.shape) == 2:  
         print("Warning:gray image", filename)
         rgb_image = cv2.cvtColor(rgb_image, cv2.COLOR_GRAY2BGR)
 
@@ -393,15 +322,6 @@ def read_image_pil(filename, resize_height=None, resize_width=None, normalizatio
 
 
 def read_image_gbk(filename, resize_height=None, resize_width=None, normalization=False, colorSpace='RGB'):
-    '''
-    解决imread不能读取中文路径的问题,读取图片数据,默认返回的是uint8,[0,255]
-    :param filename:
-    :param resize_height:
-    :param resize_width:
-    :param normalization:是否归一化到[0.,1.0]
-    :param colorSpace 输出格式：RGB or BGR
-    :return: 返回的RGB图片数据
-    '''
     try:
         with open(filename, 'rb') as f:
             data = f.read()
@@ -409,16 +329,14 @@ def read_image_gbk(filename, resize_height=None, resize_width=None, normalizatio
             bgr_image = cv2.imdecode(data, cv2.IMREAD_COLOR)
     except Exception as e:
         bgr_image = None
-    # 或者：
-    # bgr_image=cv2.imdecode(np.fromfile(filename,dtype=np.uint8),cv2.IMREAD_COLOR)
     if bgr_image is None:
         print("Warning: no image:{}".format(filename))
         return None
-    if len(bgr_image.shape) == 2:  # 若是灰度图则转为三通道
+    if len(bgr_image.shape) == 2: 
         print("Warning:gray image", filename)
         bgr_image = cv2.cvtColor(bgr_image, cv2.COLOR_GRAY2BGR)
     if colorSpace == 'RGB':
-        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)  # 将BGR转为RGB
+        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB) 
     elif colorSpace == "BGR":
         image = bgr_image
     else:
@@ -434,11 +352,7 @@ def read_image_gbk(filename, resize_height=None, resize_width=None, normalizatio
 
 
 def requests_url(url):
-    '''
-    读取网络数据流
-    :param url:
-    :return:
-    '''
+    
     stream = None
     try:
         res = requests.get(url, timeout=15)
@@ -450,15 +364,7 @@ def requests_url(url):
 
 
 def read_images_url(url, resize_height=None, resize_width=None, normalization=False, colorSpace='RGB'):
-    '''
-    根据url或者图片路径，读取图片
-    :param url:
-    :param resize_height:
-    :param resize_width:
-    :param normalization:
-    :param colorSpace:
-    :return:
-    '''
+   
     if re.match(r'^https?:/{2}\w.+$', url):
         stream = requests_url(url)
         if stream is None:
@@ -475,11 +381,11 @@ def read_images_url(url, resize_height=None, resize_width=None, normalization=Fa
     if bgr_image is None:
         print("Warning: no image:{}".format(url))
         return None
-    if len(bgr_image.shape) == 2:  # 若是灰度图则转为三通道
+    if len(bgr_image.shape) == 2:  
         print("Warning:gray image", url)
         bgr_image = cv2.cvtColor(bgr_image, cv2.COLOR_GRAY2BGR)
     if colorSpace == 'RGB':
-        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)  # 将BGR转为RGB
+        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB) 
     elif colorSpace == "BGR":
         image = bgr_image
     else:
@@ -493,11 +399,7 @@ def read_images_url(url, resize_height=None, resize_width=None, normalization=Fa
 
 
 def read_image_batch(image_list):
-    '''
-    批量读取图片
-    :param image_list:
-    :return:
-    '''
+   
     image_batch = []
     out_image_list = []
     for image_path in image_list:
@@ -511,28 +413,7 @@ def read_image_batch(image_list):
 
 
 def fast_read_image_roi(filename, orig_rect, ImreadModes=cv2.IMREAD_COLOR, normalization=False, colorSpace='RGB'):
-    '''
-    快速读取图片的方法
-    :param filename: 图片路径
-    :param orig_rect:原始图片的感兴趣区域rect
-    :param ImreadModes: IMREAD_UNCHANGED
-                        IMREAD_GRAYSCALE
-                        IMREAD_COLOR
-                        IMREAD_ANYDEPTH
-                        IMREAD_ANYCOLOR
-                        IMREAD_LOAD_GDAL
-                        IMREAD_REDUCED_GRAYSCALE_2
-                        IMREAD_REDUCED_COLOR_2
-                        IMREAD_REDUCED_GRAYSCALE_4
-                        IMREAD_REDUCED_COLOR_4
-                        IMREAD_REDUCED_GRAYSCALE_8
-                        IMREAD_REDUCED_COLOR_8
-                        IMREAD_IGNORE_ORIENTATION
-    :param normalization: 是否归一化
-    :param colorSpace 输出格式：RGB or BGR
-    :return: 返回感兴趣区域ROI
-    '''
-    # 当采用IMREAD_REDUCED模式时，对应rect也需要缩放
+    
     scale = 1
     if ImreadModes == cv2.IMREAD_REDUCED_COLOR_2 or ImreadModes == cv2.IMREAD_REDUCED_COLOR_2:
         scale = 1 / 2
@@ -547,11 +428,11 @@ def fast_read_image_roi(filename, orig_rect, ImreadModes=cv2.IMREAD_COLOR, norma
     if bgr_image is None:
         print("Warning: no image:{}".format(filename))
         return None
-    if len(bgr_image.shape) == 2:  # 若是灰度图则转为三通道
+    if len(bgr_image.shape) == 2:  
         print("Warning:gray image", filename)
         bgr_image = cv2.cvtColor(bgr_image, cv2.COLOR_GRAY2BGR)
     if colorSpace == 'RGB':
-        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)  # 将BGR转为RGB
+        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB) 
     elif colorSpace == "BGR":
         image = bgr_image
     image = np.asanyarray(image)
@@ -562,19 +443,11 @@ def fast_read_image_roi(filename, orig_rect, ImreadModes=cv2.IMREAD_COLOR, norma
 
 
 def resize_image(image, resize_height=None, resize_width=None):
-    '''
-    tf.image.resize_images(images,size),images=[batch, height, width, channels],size=(new_height, new_width)
-    cv2.resize(image, dsize=(resize_width, resize_height)),与image.shape相反
-    images[50,10]与image.shape的原理相同，它表示的是image=(y=50,x=10)
-    :param image:
-    :param resize_height:
-    :param resize_width:
-    :return:
-    '''
+   
     image_shape = np.shape(image)
     height = image_shape[0]
     width = image_shape[1]
-    if (resize_height is None) and (resize_width is None):  # 错误写法：resize_height and resize_width is None
+    if (resize_height is None) and (resize_width is None):  
         return image
     if resize_height is None:
         resize_height = int(height * resize_width / width)
@@ -636,14 +509,7 @@ def get_rect_image(image, rect):
 
 
 def get_rects_image(image, rects_list, resize_height=None, resize_width=None):
-    '''
-    获得裁剪区域
-    :param image:
-    :param rects_list:
-    :param resize_height:
-    :param resize_width:
-    :return:
-    '''
+    
     rect_images = []
     for rect in rects_list:
         roi = get_rect_image(image, rect)
@@ -653,25 +519,14 @@ def get_rects_image(image, rects_list, resize_height=None, resize_width=None):
 
 
 def get_bboxes_image(image, bboxes_list, resize_height=None, resize_width=None):
-    '''
-    获得裁剪区域
-    :param image:
-    :param bboxes_list:
-    :param resize_height:
-    :param resize_width:
-    :return:
-    '''
+    
     rects_list = bboxes2rects(bboxes_list)
     rect_images = get_rects_image(image, rects_list, resize_height, resize_width)
     return rect_images
 
 
 def bboxes2rects(bboxes_list):
-    '''
-    将bboxes=[x1,y1,x2,y2] 转为rect=[x1,y1,w,h]
-    :param bboxes_list:
-    :return:
-    '''
+   
     rects_list = []
     for bbox in bboxes_list:
         x1, y1, x2, y2 = bbox
@@ -681,11 +536,7 @@ def bboxes2rects(bboxes_list):
 
 
 def rects2bboxes(rects_list):
-    '''
-    将rect=[x1,y1,w,h]转为bboxes=[x1,y1,x2,y2]
-    :param rects_list:
-    :return:
-    '''
+  
     bboxes_list = []
     for rect in rects_list:
         x1, y1, w, h = rect
@@ -697,11 +548,7 @@ def rects2bboxes(rects_list):
 
 
 def bboxes2center(bboxes_list):
-    '''
-    将bboxes=[x1,y1,x2,y2] 转为center_list=[cx,cy,w,h]
-    :param bboxes_list:
-    :return:
-    '''
+   
     center_list = []
     for bbox in bboxes_list:
         x1, y1, x2, y2 = bbox
@@ -711,11 +558,7 @@ def bboxes2center(bboxes_list):
 
 
 def center2bboxes(center_list):
-    '''
-    将center_list=[cx,cy,w,h] 转为bboxes=[x1,y1,x2,y2]
-    :param bboxes_list:
-    :return:
-    '''
+    
     bboxes_list = []
     for c in center_list:
         cx, cy, w, h = c
@@ -725,11 +568,7 @@ def center2bboxes(center_list):
 
 
 def center2rects(center_list):
-    '''
-    将center_list=[cx,cy,w,h] 转为rect=[x,y,w,h]
-    :param bboxes_list:
-    :return:
-    '''
+
     rect_list = []
     for c in center_list:
         cx, cy, w, h = c
@@ -739,13 +578,7 @@ def center2rects(center_list):
 
 
 def scale_rect(orig_rect, orig_shape, dest_shape):
-    '''
-    对图像进行缩放时，对应的rectangle也要进行缩放
-    :param orig_rect: 原始图像的rect=[x,y,w,h]
-    :param orig_shape: 原始图像的维度shape=[h,w]
-    :param dest_shape: 缩放后图像的维度shape=[h,w]
-    :return: 经过缩放后的rectangle
-    '''
+   
     new_x = int(orig_rect[0] * dest_shape[1] / orig_shape[1])
     new_y = int(orig_rect[1] * dest_shape[0] / orig_shape[0])
     new_w = int(orig_rect[2] * dest_shape[1] / orig_shape[1])
@@ -755,12 +588,7 @@ def scale_rect(orig_rect, orig_shape, dest_shape):
 
 
 def get_rect_intersection(rec1, rec2):
-    '''
-    计算两个rect的交集坐标
-    :param rec1:
-    :param rec2:
-    :return:
-    '''
+   
     xmin1, ymin1, xmax1, ymax1 = rects2bboxes([rec1])[0]
     xmin2, ymin2, xmax2, ymax2 = rects2bboxes([rec2])[0]
     x1 = max(xmin1, xmin2)
@@ -773,12 +601,7 @@ def get_rect_intersection(rec1, rec2):
 
 
 def get_bbox_intersection(box1, box2):
-    '''
-    计算两个boxes的交集坐标
-    :param rec1:
-    :param rec2:
-    :return:
-    '''
+    
     xmin1, ymin1, xmax1, ymax1 = box1
     xmin2, ymin2, xmax2, ymax2 = box2
     x1 = max(xmin1, xmin2)
@@ -955,20 +778,7 @@ def show_image_detection_bboxes(title, rgb_image, bboxes, probs, lables, color=N
 
 
 def draw_dt_gt_dets(image, dt_boxes, dt_label, gt_boxes, gt_label, vis_diff=False):
-    """
-    显示ground true和Detection bbox
-    :param image:
-    :param dt_boxes:
-    :param dt_label:
-    :param gt_boxes:
-    :param gt_label:
-    :param vis_diff: 是否显示差异，
-                vis_diff=True :使用不同颜色标记gt_label和dt_label的差异
-                               要求len(gt_label) == len(dt_label)
-                vis_diff=False:使用不同颜色显示dt_boxes和gt_boxes
-                                dt_boxes和gt_boxes的长度任意
-    :return:
-    """
+   
 
     if vis_diff:
         assert len(gt_label) == len(dt_label)
@@ -1054,10 +864,10 @@ def show_boxList(win_name, boxList, rgb_image, waitKey=0):
 def draw_landmark(image, landmarks_list, color=(0, 0, 255), vis_id=False):
     image = copy.copy(image)
     point_size = 1
-    thickness = 2  # 可以为 0 、4、8
+    thickness = 2 
     for landmarks in landmarks_list:
         for i, landmark in enumerate(landmarks):
-            # 要画的点的坐标
+  
             point = (int(landmark[0]), int(landmark[1]))
             cv2.circle(image, point, point_size, color, thickness)
             if vis_id:
@@ -1067,27 +877,14 @@ def draw_landmark(image, landmarks_list, color=(0, 0, 255), vis_id=False):
 
 
 def show_landmark_boxes(win_name, img, landmarks_list, boxes):
-    '''
-    显示landmark和boxex
-    :param win_name:
-    :param image:
-    :param landmarks_list: [[x1, y1], [x2, y2]]
-    :param boxes:     [[ x1, y1, x2, y2],[ x1, y1, x2, y2]]
-    :return:
-    '''
+   
     image = draw_landmark(img, landmarks_list)
     image = show_image_boxes(win_name, image, boxes)
     return image
 
 
 def show_landmark(win_name, img, landmarks_list, vis_id=False, waitKey=0):
-    '''
-    显示landmark和boxex
-    :param win_name:
-    :param image:
-    :param landmarks_list: [[x1, y1], [x2, y2]]
-    :return:
-    '''
+    
     image = draw_landmark(img, landmarks_list, vis_id=vis_id)
     cv_show_image(win_name, image, waitKey=waitKey)
     return image
@@ -1200,17 +997,7 @@ def draw_key_point_arrowed_in_image(image, key_points, pointline=[], color=None)
 
 
 def draw_image_points_lines(image, points, pointline=[], texts=None, drawType="simple", ):
-    '''
-    在图像中画点和连接线
-    :param img:
-    :param points: 点列表
-    :param pointline: `auto`->pointline = circle_line(len(points), iscircle=True)
-    :param color:
-    :param texts:
-    :param drawType: simple or custom
-    :param check:
-    :return:
-    '''
+   
     points = np.asarray(points, dtype=np.int32)
     thickness = 2
     if texts is None:
@@ -1225,17 +1012,7 @@ def draw_image_points_arrowed_lines(image, points,
                                     texts=None,
                                     drawType="simple",
                                     reverse=False):
-    '''
-    在图像中画点箭头线
-    :param img:
-    :param points: 点列表
-    :param pointline: `auto`->pointline = circle_line(len(points), iscircle=True)
-    :param color:
-    :param texts:
-    :param drawType: simple or custom
-    :param check:
-    :return:
-    '''
+   
     points = np.asarray(points, dtype=np.int32)
     thickness = 2
     if texts is None:
@@ -1257,7 +1034,7 @@ def draw_image_lines(image, points, pointline=[], color=(0, 0, 255), thickness=2
                 continue
             if sum(point1) <= 0 or sum(point2) <= 0:
                 continue
-        cv2.line(image, point1, point2, color, thickness)  # 绿色，3个像素宽度
+        cv2.line(image, point1, point2, color, thickness)
     return image
 
 
@@ -1287,14 +1064,7 @@ def draw_image_arrowed_lines(image,
 
 
 def circle_line(num_point, iscircle=True):
-    '''
-    产生连接线的点,用于绘制连接线
-    points_line=circle_line(len(points),iscircle=True)
-    >> [(0, 1), (1, 2), (2, 0)]
-    :param num_point:
-    :param iscircle: 首尾是否相连
-    :return:
-    '''
+   
     start = 0
     end = num_point - 1
     points_line = []
@@ -1366,19 +1136,13 @@ def convert_color_space(image, colorSpace='RGB'):
 
 
 def save_image(image_path, rgb_image, toUINT8=False):
-    '''
-    保存图片
-    :param image_path:
-    :param rgb_image:
-    :param toUINT8:
-    :return:
-    '''
+   
     save_dir = os.path.dirname(image_path)
     if not os.path.exists(save_dir):
         os.makedirs(save_dir)
     if toUINT8:
         rgb_image = np.asanyarray(rgb_image * 255, dtype=np.uint8)
-    if len(rgb_image.shape) == 2:  # 若是灰度图则转为三通道
+    if len(rgb_image.shape) == 2: 
         bgr_image = cv2.cvtColor(rgb_image, cv2.COLOR_GRAY2BGR)
     else:
         bgr_image = cv2.cvtColor(rgb_image, cv2.COLOR_RGB2BGR)
@@ -1395,15 +1159,7 @@ def save_image_lable_dir(save_root, image_list, image_ids, index):
 
 
 def combime_save_image(orig_image, dest_image, out_dir, name, prefix):
-    '''
-    命名标准：out_dir/name_prefix.jpg
-    :param orig_image:
-    :param dest_image:
-    :param image_path:
-    :param out_dir:
-    :param prefix:
-    :return:
-    '''
+    
     dest_path = os.path.join(out_dir, name + "_" + prefix + ".jpg")
     save_image(dest_path, dest_image)
 
@@ -1412,12 +1168,7 @@ def combime_save_image(orig_image, dest_image, out_dir, name, prefix):
 
 
 def combile_label_prob(label_list, prob_list):
-    '''
-    将label_list和prob_list拼接在一起，以便显示
-    :param label_list:
-    :param prob_list:
-    :return:
-    '''
+  
     info = [str(l) + ":" + str(p)[:5] for l, p in zip(label_list, prob_list)]
     return info
 
@@ -1493,11 +1244,11 @@ def image_to_base64(rgb_image):
 
 
 def base64_to_image(image_base64):
-    # base64解码
+   
     img_data = base64.b64decode(image_base64)
-    # 转换为np数组
+  
     rgb_array = np.fromstring(img_data, np.uint8)
-    # 转换成opencv可用格式
+  
     img = cv2.imdecode(rgb_array, cv2.IMREAD_COLOR)
     # img = cv2.imdecode(rgb_array, cv2.COLOR_BGR2RGB)
     return img
@@ -1518,7 +1269,7 @@ def bin2image(bin_data, resize_height=None, resize_width=None, normalization=Fal
     data = np.asarray(bytearray(bin_data), dtype="uint8")
     bgr_image = cv2.imdecode(data, cv2.IMREAD_COLOR)
     if colorSpace == 'RGB':
-        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)  # 将BGR转为RGB
+        image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB) 
     elif colorSpace == "BGR":
         image = bgr_image
     else:
@@ -1547,14 +1298,14 @@ def post_process(input, axis=1):
 
 
 def softmax(x, axis=1):
-    # 计算每行的最大值
+ 
     row_max = x.max(axis=axis)
 
-    # 每行元素都需要减去对应的最大值，否则求exp(x)会溢出，导致inf情况
+
     row_max = row_max.reshape(-1, 1)
     x = x - row_max
 
-    # 计算e的指数次幂
+
     x_exp = np.exp(x)
     x_sum = np.sum(x_exp, axis=axis, keepdims=True)
     s = x_exp / x_sum
@@ -1590,14 +1341,14 @@ def get_rect_crop_padding(image, rect):
     x, y, width, height = rect
     crop_x1 = max(0, x)
     crop_y1 = max(0, y)
-    crop_x2 = min(cols, x + width)  # 图像范围
+    crop_x2 = min(cols, x + width) 
     crop_y2 = min(rows, y + height)
     left_x = -x
     top_y = -y
     right_x = x + width - cols
     down_y = y + height - rows
     roi_image = image[crop_y1:crop_y2, crop_x1:crop_x2]
-    # 只要存在边界越界的情况，就需要边界填充
+ 
     if top_y > 0 or down_y > 0 or left_x > 0 or right_x > 0:
         left_x = np.where(left_x > 0, left_x, 0)
         right_x = np.where(right_x > 0, right_x, 0)
@@ -1833,13 +1584,7 @@ def fig2data(fig):
 
 
 def addMouseCallback(winname, param, callbackFunc=None):
-    '''
-     添加点击事件
-    :param winname:
-    :param param:
-    :param callbackFunc:
-    :return:
-    '''
+    
     cv2.namedWindow(winname)
 
     def default_callbackFunc(event, x, y, flags, param):
@@ -1863,13 +1608,7 @@ class EventCv():
             print("(x,y)=({},{}),data={}".format(x, y, self.image[y][x]))
 
     def add_mouse_event(self, winname, param=None, callbackFunc=None):
-        '''
-         添加点击事件
-        :param winname:
-        :param param:
-        :param callbackFunc:
-        :return:
-        '''
+      
         cv2.namedWindow(winname)
         if callbackFunc is None:
             callbackFunc = self.callback_print_image
@@ -1889,7 +1628,7 @@ def get_video_capture(video_path, width=None, height=None, fps=None):
     :return:
     """
     video_cap = cv2.VideoCapture(video_path)
-    # 设置分辨率
+
     if width:
         video_cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     if height:
@@ -1900,13 +1639,7 @@ def get_video_capture(video_path, width=None, height=None, fps=None):
 
 
 def get_image_block(image, grid=[3, 3], same=False):
-    """
-    :param image:
-    :param grid: cell grid
-    :param same: True : 保证每个cell的大小相同,会裁剪掉部分像素
-           same: False: 及可能每个cell的大小相同,边界的cell会偏大
-    :return:
-    """
+  
     image_block = []
     grid_w, grid_h = grid
     height, width, channel = np.shape(image)  # H,W,C
