@@ -1,9 +1,5 @@
 # -*-coding: utf-8 -*-
-"""
-    @Author : Pan
-    @E-mail : 390737991@qq.com
-    @Date   : 2021-08-03 17:39:23
-"""
+
 import os
 import sys
 
@@ -24,7 +20,7 @@ class Predictor(inference.Inference):
         self.detector = Detector(detect_type="face", prb_thresh=0.85, iou_thresh=0.2)
 
     def detect_face(self, rgb_image):
-        """进行人脸检测"""
+        """Perform face detection"""
         dets, labels = self.detector.detect(rgb_image)  # dets is bbox_score
         faces = []
         if len(dets) > 0:
@@ -35,7 +31,7 @@ class Predictor(inference.Inference):
         return faces, dets
 
     def predict(self, faces):
-        """分类预测"""
+        """Classification prediction"""
         pred_index, pred_score = np.zeros((0,)), np.zeros((0,))
         if len(faces) > 0:
             pred_index, pred_score = self.inference(faces)
@@ -50,9 +46,9 @@ class Predictor(inference.Inference):
     def start_capture(self, video_file, save_video=None, interval=1, vis=True):
         """
         start capture video
-        :param video_file: *.avi,*.mp4,... 视频文件或摄像头ID
-        :param save_video: *.avi 保存视频文件路径
-        :param interval: 视频抽帧间隔
+        :param video_file: *.avi,*.mp4,... Video file or camera ID
+        :param save_video: *.avi Path to save video files
+        :param interval: Video frame skipping interval
         :return:
         """
         # cv2.moveWindow("test", 1000, 100)
@@ -64,7 +60,7 @@ class Predictor(inference.Inference):
         count = 0
         while True:
             if count % interval == 0:
-                # 设置抽帧的位置
+                # Set the position of the frame
                 video_cap.set(cv2.CAP_PROP_POS_FRAMES, count)
                 isSuccess, frame = video_cap.read()
                 if not isSuccess:
@@ -81,9 +77,9 @@ class Predictor(inference.Inference):
     def image_dir_predict(self, image_dir, out_dir=None, use_rgb=True, vis=True):
         """
         :param image_dir: list,*.txt ,image path or directory
-        :param out_dir: 保存输出结果
-        :param use_rgb: 输入图片格式
-        :param vis: 是否可视化识别结果
+        :param out_dir: Save output
+        :param use_rgb: Enter image format
+        :param vis: Can the recognition results be visualized?
         :return:
         """
         image_list = file_utils.get_files_lists(image_dir, shuffle=False,
@@ -110,15 +106,15 @@ class Predictor(inference.Inference):
 
 
 def get_parser():
-    # 配置文件
+    # Configuration file
     config_file = "configs/config.yaml"
-    # 模型文件
+    # model file
     model_file = "data/pretrained/mobilenet_v2_1.0_CrossEntropyLoss_20230313090258/model/latest_model_099_94.7200.pth"
-    # 待测试图片目录
+    # Directory of images to be tested
     image_dir = "data/test_image"
     video_file = None
-    # video_file = "data/video-test.mp4" # 视频文件
-    # video_file = "0" # 摄像头
+    # video_file = "data/video-test.mp4" # video file
+    # video_file = "0" # Camera
     parser = argparse.ArgumentParser(description="Inference Argument")
     parser.add_argument("-c", "--config_file", help="configs file", default=config_file, type=str)
     parser.add_argument("-m", "--model_file", help="model_file", default=model_file, type=str)
