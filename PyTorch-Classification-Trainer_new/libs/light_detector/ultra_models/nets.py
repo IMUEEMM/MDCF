@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: Ultra-Light-Fast-Generic-Face-Detector-1MB
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2020-09-04 16:10:13
-# --------------------------------------------------------
-"""
+
 
 import cv2
 import torch
