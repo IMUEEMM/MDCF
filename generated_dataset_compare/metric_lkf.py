@@ -42,12 +42,12 @@ def analyze_face_dataset(dataset_path, sample_size=1000):
         person_ids = sorted([pid for pid in os.listdir(dataset_path) if os.path.isdir(os.path.join(dataset_path, pid))])
     except FileNotFoundError:
         print(f"Error: Dataset path not found {dataset_path}")
-        return ({'类内中心相似性': np.nan, '类内对相似性': np.nan, '类间区分度': np.nan, '整体多样性': np.nan, '轮廓系数': np.nan, 'PCA解释方差比': [np.nan, np.nan]},
+        return ({'Intra-class central similarity': np.nan, 'Intra-class similarity': np.nan, 'Inter-class discrimination': np.nan, 'overall diversity': np.nan, 'Contour coefficient': np.nan, 'PCA explains variance ratio': [np.nan, np.nan]},
                 np.array([]), np.array([]), np.array([]), np.array([]))
 
     if not person_ids:
         print(f"Warning: Directory {dataset_path} is empty or contains no person subdirectories.")
-        return ({'类内中心相似性': np.nan, '类内对相似性': np.nan, '类间区分度': np.nan, '整体多样性': np.nan, '轮廓系数': np.nan, 'PCA解释方差比': [np.nan, np.nan]},
+        return ({'Intra-class central similarity': np.nan, 'Intra-class similarity': np.nan, 'Inter-class discrimination': np.nan, 'overall diversity': np.nan, 'Contour coefficient': np.nan, 'PCA explains variance ratio': [np.nan, np.nan]},
                 np.array([]), np.array([]), np.array([]), np.array([]))
 
     print(f"Starting analysis: {os.path.basename(dataset_path)} (processing all {len(person_ids)} IDs and all images)...")
@@ -137,12 +137,12 @@ def analyze_face_dataset(dataset_path, sample_size=1000):
     else: print("Insufficient samples or single class, skipping Silhouette and PCA.")
 
     results = {
-        '类内中心相似性': np.nanmean(list(intra_center_similarities.values())) if intra_center_similarities else np.nan,
-        '类内对相似性': np.nanmean(list(intra_pair_similarities.values())) if intra_pair_similarities else np.nan,
-        '类间区分度': inter_class_mean,
-        '整体多样性': overall_diversity_mean,
-        '轮廓系数': silhouette,
-        'PCA解释方差比': explained_variance
+        'Intra-class central similarity': np.nanmean(list(intra_center_similarities.values())) if intra_center_similarities else np.nan,
+        'Intra-class similarity': np.nanmean(list(intra_pair_similarities.values())) if intra_pair_similarities else np.nan,
+        'Inter-class discrimination': inter_class_mean,
+        'overall diversity': overall_diversity_mean,
+        'Contour coefficient': silhouette,
+        'PCA explains variance ratio': explained_variance
     }
 
     print(f"Analysis complete: {os.path.basename(dataset_path)}")
@@ -182,12 +182,12 @@ def generate_all_visualizations(dataset_path, results, embeddings_2d, sample_lab
 # --- print_analysis_results ---
 def print_analysis_results(results, title="Dataset Quality Analysis Results"):
     print(f"\n=== {title} ===")
-    print(f"1. Intra-Class Center Sim: {results.get('类内中心相似性', np.nan):.4f} (Higher Better)")
-    print(f"2. Intra-Class Pair Sim: {results.get('类内对相似性', np.nan):.4f} (Higher Better)")
-    print(f"3. Inter-Class Disc: {results.get('类间区分度', np.nan):.4f} (Higher Better)")
-    print(f"4. Overall Diversity: {results.get('整体多样性', np.nan):.4f} (Context Dependent)")
-    print(f"5. Silhouette Score: {results.get('轮廓系数', np.nan):.4f} (Closer to 1 Better)")
-    pca_var = results.get('PCA解释方差比', [np.nan, np.nan])
+    print(f"1. Intra-Class Center Sim: {results.get('Intra-class central similarity', np.nan):.4f} (Higher Better)")
+    print(f"2. Intra-Class Pair Sim: {results.get('Intra-class similarity', np.nan):.4f} (Higher Better)")
+    print(f"3. Inter-Class Disc: {results.get('Inter-class discrimination', np.nan):.4f} (Higher Better)")
+    print(f"4. Overall Diversity: {results.get('overall diversity', np.nan):.4f} (Context Dependent)")
+    print(f"5. Silhouette Score: {results.get('Contour coefficient', np.nan):.4f} (Closer to 1 Better)")
+    pca_var = results.get('PCA explains variance ratio', [np.nan, np.nan])
     pc1_str = f"{pca_var[0]:.4f}" if not np.isnan(pca_var[0]) else "N/A"
     pc2_str = f"{pca_var[1]:.4f}" if not np.isnan(pca_var[1]) else "N/A"
     print(f"6. PCA Explained Var Ratio:")
