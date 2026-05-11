@@ -46,15 +46,15 @@ class Trainer(pl.LightningModule):
         #     self.model.enable_gradient_checkpointing()
 
         vgg = models.vgg16(pretrained=True)
-        self.feature_extractor = torch.nn.Sequential(*list(vgg.features[:16])).eval()  # 使用前16层
+        self.feature_extractor = torch.nn.Sequential(*list(vgg.features[:16])).eval()  
         for param in self.feature_extractor.parameters():
             param.requires_grad = False
 
-        self.style_layers = [3, 8, 15]  # ReLU层之后
+        self.style_layers = [3, 8, 15]  
         #self.feature_extractor = torch.nn.Sequential(*list(vgg.features[:8])).eval()
 
         for param in self.feature_extractor.parameters():
-            param.requires_grad = False  # 冻结参数
+            param.requires_grad = False  
 
         self.valid_loss_metric = torchmetrics.MeanMetric()
 
@@ -94,15 +94,15 @@ class Trainer(pl.LightningModule):
 
     def gram_matrix(self, features):
         """
-        更加稳健的Gram矩阵计算
+        More robust Gram matrix calculation
         """
-        # 检查特征值，强制限制范围
+        
         features = torch.clamp(features, -5.0, 5.0)
 
-        # 打印特征统计信息进行调试
+        
         print(f"Feature min: {features.min().item()}, max: {features.max().item()}, mean: {features.mean().item()}")
 
-        # 检查特征值
+        
         if torch.isnan(features).any() or torch.isinf(features).any():
             print("Warning: Features contain NaN or Inf values")
             return torch.zeros(features.size(0), features.size(1), features.size(1),
@@ -110,21 +110,21 @@ class Trainer(pl.LightningModule):
 
         b, c, h, w = features.size()
 
-        # 规范化特征，避免过大值
+        
         features_normalized = features / (features.std() + 1e-6)
 
-        # 重塑特征
+        
         features_reshaped = features_normalized.view(b, c, h * w)
 
-        # 计算Gram矩阵
+       
         gram = torch.bmm(features_reshaped, features_reshaped.transpose(1, 2))
 
-        # 安全归一化
+        
         norm_factor = float(c * h * w)
         if norm_factor > 0:
             gram = gram / norm_factor
 
-        # 再次检查和限制Gram矩阵
+        
         gram = torch.clamp(gram, -100.0, 100.0)
 
         if torch.isnan(gram).any() or torch.isinf(gram).any():
@@ -190,32 +190,32 @@ class Trainer(pl.LightningModule):
     import numpy as np
 
     def get_target_loss_ratios(self, progress):
-        """获取损失贡献的目标比例"""
-        # 随着训练进行，调整各损失项的目标比例
-        if progress < 0.5:  # 训练前半段
+        """Target proportion of loss contribution"""
+        
+        if progress < 0.5:  
             return {
-                'mse': 0.25,  # MSE占25%
-                'id': 0.20,  # ID占20%
-                'texture': 0.20,  # 纹理占20%
-                'tv': 0.15,  # TV占15%
-                'mml': 0.05,  # MML占5%
-                'perceptual': 0.10,  # 感知占10%
-                'style_consistency': 0.05  # 风格一致性占5%
+                'mse': 0.25,  
+                'id': 0.20,  
+                'texture': 0.20,  
+                'tv': 0.15,  
+                'mml': 0.05,  
+                'perceptual': 0.10,  
+                'style_consistency': 0.05  
             }
-        else:  # 训练后半段，增加风格和多样性的权重
+        else:  
             return {
-                'mse': 0.20,  # MSE降至20%
-                'id': 0.15,  # ID降至15%
-                'texture': 0.25,  # 纹理增至25%
-                'tv': 0.10,  # TV降至10%
-                'mml': 0.10,  # MML增至10%
-                'perceptual': 0.10,  # 感知保持10%
-                'style_consistency': 0.10  # 风格一致性增至10%
+                'mse': 0.20,  
+                'id': 0.15, 
+                'texture': 0.25,  
+                'tv': 0.10,  
+                'mml': 0.10,  
+                'perceptual': 0.10,  
+                'style_consistency': 0.10  
             }
 
     def adaptive_weight_adjustment(self, base_weights, target_ratios):
-        """根据最近损失贡献自适应调整权重"""
-        # 获取最近的损失值和当前权重
+        """Weights are adaptively adjusted based on recent loss contributions."""
+        
         recent_values = self.recent_loss_values
         current_weights = self.current_weights if hasattr(self, 'current_weights') else {
             'mse': base_weights['mse'] * 15.0,
@@ -227,55 +227,55 @@ class Trainer(pl.LightningModule):
             'style_consistency': base_weights.get('style_consistency', 0.05) * 5.0
         }
 
-        # 计算最近的损失贡献比例
+       
         total_loss = sum(recent_values.values())
         if total_loss > 0:
             current_ratios = {k: v / total_loss for k, v in recent_values.items()}
 
-            # 调整权重 - 如果当前比例低于目标，增加权重；反之则降低
+            
             adjusted_weights = {}
             for k in current_weights:
                 if k in current_ratios and k in target_ratios:
                     ratio = current_ratios[k] / target_ratios[k] if target_ratios[k] > 0 else 1.0
-                    # 使用平滑的调整系数，避免剧烈变化
-                    adjust_factor = np.clip(1.0 / ratio, 0.8, 1.2)  # 限制单次调整幅度
+                    
+                    adjust_factor = np.clip(1.0 / ratio, 0.8, 1.2)  
                     adjusted_weights[k] = current_weights[k] * adjust_factor
                 else:
                     adjusted_weights[k] = current_weights[k]
 
-            # 保存当前权重供下次使用
+           
             self.current_weights = adjusted_weights
             return adjusted_weights
 
-        return current_weights  # 如果无法计算，返回当前权重
+        return current_weights  
 
     def compute_perceptual_loss(self, gen_images, target_images):
-        """计算感知损失，使用VGG特征"""
-        # 确保输入有效
+        """Calculate the perceptual loss using VGG features."""
+       
         if torch.isnan(gen_images).any() or torch.isnan(target_images).any():
             return torch.tensor(0.0, device=gen_images.device)
 
-        # 预处理
+        
         gen_vgg = self.preprocess_for_vgg(gen_images)
         target_vgg = self.preprocess_for_vgg(target_images)
 
-        # 计算中间特征层的差异
+        
         perceptual_loss = 0.0
-        feature_layers = [3, 8, 15]  # 使用VGG的多个层
-        layer_weights = {3: 1.0, 8: 0.75, 15: 0.5}  # 浅层权重更高
+        feature_layers = [3, 8, 15]  
+        layer_weights = {3: 1.0, 8: 0.75, 15: 0.5}  
 
         for idx in feature_layers:
             try:
-                # 提取到当前层的特征
+                
                 layer_extractor = torch.nn.Sequential(*list(self.feature_extractor)[:idx + 1]).to(gen_images.device)
                 with torch.no_grad():
                     gen_features = layer_extractor(gen_vgg)
                     target_features = layer_extractor(target_vgg)
 
-                # 计算L1差异
+               
                 layer_loss = F.l1_loss(gen_features, target_features)
 
-                # 添加到总感知损失
+                
                 perceptual_loss += layer_loss * layer_weights[idx]
             except Exception as e:
                 print(f"Error in perceptual loss at layer {idx}: {e}")
@@ -284,11 +284,7 @@ class Trainer(pl.LightningModule):
         return perceptual_loss
 
     def compute_total_variation_loss(self, image):
-        """
-        计算 Total Variation Loss
-        :param image: 输入图像 (B, C, H, W)
-        :return: Total Variation Loss
-        """
+        
         tv_h = torch.pow(image[:, :, 1:, :] - image[:, :, :-1, :], 2).sum()
         tv_w = torch.pow(image[:, :, :, 1:] - image[:, :, :, :-1], 2).sum()
         return (tv_h + tv_w) / image.numel()  # 归一化
@@ -361,35 +357,35 @@ class Trainer(pl.LightningModule):
 
     def preprocess_for_vgg(self, image):
         """
-        为VGG预处理图像，增加更多的数值稳定性检查
+        Add more numerical stability checks to VGG preprocessed images.
         """
-        # 打印输入图像的统计信息以进行调试
+        
         print(f"Image min: {image.min().item()}, max: {image.max().item()}, mean: {image.mean().item()}")
 
-        # 检查并处理NaN和无穷大
+        
         if torch.isnan(image).any() or torch.isinf(image).any():
             print("Warning: Input image contains NaN or Inf values")
             image = torch.where(torch.isnan(image) | torch.isinf(image), torch.zeros_like(image), image)
 
-        # 强制范围限制
+        
         image = torch.clamp(image, -1.0, 1.0)
 
-        # 转换范围从[-1,1]到[0,1]
+        
         images = (image + 1.0) / 2.0
 
-        # 再次检查
+        
         if torch.isnan(images).any() or torch.isinf(images).any():
             print("Warning: Normalized image contains NaN or Inf values")
             images = torch.where(torch.isnan(images) | torch.isinf(images), torch.zeros_like(images), images)
 
-        # 最终范围检查
+        
         images = torch.clamp(images, 0.0, 1.0)
 
-        # 使用ImageNet归一化
+        
         normalized = normalize(images,
                                mean=[0.485, 0.456, 0.406],
                                std=[0.229, 0.224, 0.225])
-        # 最终检查
+        
         if torch.isnan(normalized).any() or torch.isinf(normalized).any():
             print("Warning: Final normalized image contains NaN or Inf values")
             normalized = torch.where(torch.isnan(normalized) | torch.isinf(normalized),
@@ -455,16 +451,16 @@ class Trainer(pl.LightningModule):
 
 
     def compute_texture_loss(self, gen_images, target_images):
-        """安全的纹理损失计算"""
-        # 确保输入有效
+        """Safe texture loss calculation"""
+        
         if torch.isnan(gen_images).any() or torch.isnan(target_images).any():
             return torch.tensor(0.0, device=gen_images.device)
 
         texture_loss = 0.0
-        scales = [1, 2, 4]  # 多尺度
+        scales = [1, 2, 4]  
 
         for scale in scales:
-            # 如果尺度大于1，则使用平均池化进行下采样
+            
             if scale > 1:
                 pool = torch.nn.AvgPool2d(scale)
                 gen_scaled = pool(gen_images)
@@ -473,97 +469,97 @@ class Trainer(pl.LightningModule):
                 gen_scaled = gen_images
                 target_scaled = target_images
 
-            # 限制值域，确保数值稳定
+            
             gen_scaled = torch.clamp(gen_scaled, 0.0, 1.0)
             target_scaled = torch.clamp(target_scaled, 0.0, 1.0)
 
-            # 安全计算灰度图像
+            
             gen_gray = 0.299 * gen_scaled[:, 0] + 0.587 * gen_scaled[:, 1] + 0.114 * gen_scaled[:, 2]
             target_gray = 0.299 * target_scaled[:, 0] + 0.587 * target_scaled[:, 1] + 0.114 * target_scaled[:, 2]
 
-            # 计算水平和垂直梯度
+           
             gen_dx = gen_gray[:, :, 1:] - gen_gray[:, :, :-1]
             gen_dy = gen_gray[:, 1:, :] - gen_gray[:, :-1, :]
 
             target_dx = target_gray[:, :, 1:] - target_gray[:, :, :-1]
             target_dy = target_gray[:, 1:, :] - target_gray[:, :-1, :]
 
-            # 计算梯度差异
+            
             dx_loss = F.mse_loss(gen_dx, target_dx)
             dy_loss = F.mse_loss(gen_dy, target_dy)
 
-            # 使用较低的尺度权重
+            
             scale_weight = 0.5 / scale
 
-            # 添加到总纹理损失
+            
             texture_loss += (dx_loss + dy_loss) * scale_weight
 
         return texture_loss
 
     def compute_color_correlation(self, images):
-        """计算RGB通道间相关性，捕捉颜色风格特征"""
-        # 获取各通道
+        """Calculate the correlation between RGB channels to capture color style features"""
+        
         r = images[:, 0]
         g = images[:, 1]
         b = images[:, 2]
 
-        # 计算各通道的平均值
+        
         r_mean = r.mean(dim=[1, 2], keepdim=True)
         g_mean = g.mean(dim=[1, 2], keepdim=True)
         b_mean = b.mean(dim=[1, 2], keepdim=True)
 
-        # 计算去均值的通道
+        
         r_centered = r - r_mean
         g_centered = g - g_mean
         b_centered = b - b_mean
 
-        # 计算协方差
+        
         rg_cov = (r_centered * g_centered).mean(dim=[1, 2])
         rb_cov = (r_centered * b_centered).mean(dim=[1, 2])
         gb_cov = (g_centered * b_centered).mean(dim=[1, 2])
 
-        # 计算方差
+        
         r_var = (r_centered ** 2).mean(dim=[1, 2])
         g_var = (g_centered ** 2).mean(dim=[1, 2])
         b_var = (b_centered ** 2).mean(dim=[1, 2])
 
-        # 计算相关系数
-        eps = 1e-8  # 避免除零
+        
+        eps = 1e-8  
         rg_corr = rg_cov / (torch.sqrt(r_var * g_var) + eps)
         rb_corr = rb_cov / (torch.sqrt(r_var * b_var) + eps)
         gb_corr = gb_cov / (torch.sqrt(g_var * b_var) + eps)
 
-        # 返回相关系数向量
+        
         corr_vector = torch.stack([rg_corr, rb_corr, gb_corr], dim=1)
         return corr_vector
 
     def compute_perceptual_loss(self, gen_images, target_images):
-        """计算感知损失，使用VGG特征"""
-        # 确保输入有效
+        """Calculate the perceptual loss using VGG features."""
+        
         if torch.isnan(gen_images).any() or torch.isnan(target_images).any():
             return torch.tensor(0.0, device=gen_images.device)
 
-        # 预处理
+        
         gen_vgg = self.preprocess_for_vgg(gen_images)
         target_vgg = self.preprocess_for_vgg(target_images)
 
-        # 计算中间特征层的差异
+        
         perceptual_loss = 0.0
-        feature_layers = [3, 8, 15]  # 使用VGG的多个层
-        layer_weights = {3: 1.0, 8: 0.75, 15: 0.5}  # 浅层权重更高
+        feature_layers = [3, 8, 15]  
+        layer_weights = {3: 1.0, 8: 0.75, 15: 0.5}  
 
         for idx in feature_layers:
             try:
-                # 提取到当前层的特征
+                
                 layer_extractor = torch.nn.Sequential(*list(self.feature_extractor)[:idx + 1]).to(gen_images.device)
                 with torch.no_grad():
                     gen_features = layer_extractor(gen_vgg)
                     target_features = layer_extractor(target_vgg)
 
-                # 计算L1差异
+                
                 layer_loss = F.l1_loss(gen_features, target_features)
 
-                # 添加到总感知损失
+                
                 perceptual_loss += layer_loss * layer_weights[idx]
             except Exception as e:
                 print(f"Error in perceptual loss at layer {idx}: {e}")
@@ -618,35 +614,35 @@ class Trainer(pl.LightningModule):
 
     def apply_random_color_transform(self, images):
         """
-        应用随机颜色变换以增强多样性
+        Applying random color transformations to enhance diversity
         """
         batch_size = images.size(0)
-        # 创建随机变换参数 - 每个图像独立随机
-        brightness = 1.0 + torch.rand(batch_size, 1, 1, 1, device=images.device) * 0.2 - 0.1  # 亮度±10%
-        contrast = 1.0 + torch.rand(batch_size, 1, 1, 1, device=images.device) * 0.2 - 0.1  # 对比度±10%
+        
+        brightness = 1.0 + torch.rand(batch_size, 1, 1, 1, device=images.device) * 0.2 - 0.1  
+        contrast = 1.0 + torch.rand(batch_size, 1, 1, 1, device=images.device) * 0.2 - 0.1  
 
-        # 应用变换
+        
         mean = images.mean(dim=[2, 3], keepdim=True)
-        transformed = (images - mean) * contrast + mean  # 对比度调整
-        transformed = transformed * brightness  # 亮度调整
+        transformed = (images - mean) * contrast + mean  
+        transformed = transformed * brightness  
 
-        # 确保值域仍在[-1, 1]范围内
+        
         transformed = torch.clamp(transformed, -1.0, 1.0)
 
         return transformed
 
     def compute_style_consistency_loss(self, gen_images, reference_style_features=None):
         """
-        计算风格一致性损失，确保生成的图像具有一致的风格特征
+        Calculate style consistency loss to ensure that the generated images have consistent style features.
         """
         if reference_style_features is None:
-            # 如果没有参考风格特征，使用批次内的风格互相一致性
+            
             return self.compute_batch_style_consistency(gen_images)
 
-        # 预处理图像
+        
         gen_vgg = self.preprocess_for_vgg(gen_images)
 
-        # 提取风格特征
+        
         style_layers = [3, 8, 15]
         gen_style_features = []
 
@@ -655,11 +651,11 @@ class Trainer(pl.LightningModule):
             with torch.no_grad():
                 features = layer_extractor(gen_vgg)
 
-            # 计算Gram矩阵
+            
             gram = self.gram_matrix(features)
             gen_style_features.append(gram)
 
-        # 计算与参考风格的一致性损失
+        
         style_consistency_loss = 0.0
         for i, gram in enumerate(gen_style_features):
             style_consistency_loss += F.mse_loss(gram, reference_style_features[i])
@@ -668,12 +664,12 @@ class Trainer(pl.LightningModule):
 
     def compute_batch_style_consistency(self, images):
         """
-        计算批次内的风格一致性，促进多样性的同时保持一定的风格连贯性
+        Calculate style consistency within a batch to promote diversity while maintaining a certain level of style coherence.
         """
-        # 预处理图像
+        
         vgg_input = self.preprocess_for_vgg(images)
 
-        # 提取风格特征
+        
         style_layers = [3, 8, 15]
         batch_style_loss = 0.0
 
@@ -682,20 +678,20 @@ class Trainer(pl.LightningModule):
             with torch.no_grad():
                 features = layer_extractor(vgg_input)
 
-            # 计算每个样本的Gram矩阵
+            
             gram_matrices = self.gram_matrix(features)
 
-            # 计算批次内的风格相似度标准差 - 鼓励风格多样性的同时保持一定连贯性
+            
             mean_gram = gram_matrices.mean(dim=0, keepdim=True)
             std_loss = torch.norm(gram_matrices - mean_gram) / images.size(0)
 
-            # 添加到总损失
+            
             batch_style_loss += std_loss
 
         return batch_style_loss / len(style_layers)
 
     def safe_limit(self, loss, max_val=10.0, name="unknown"):
-        """限制损失值在安全范围内"""
+        """Limit the loss value to a safe range"""
         if torch.isnan(loss).any() or torch.isinf(loss).any():
             print(f"WARNING: {name} loss contains NaN or Inf, replacing with zeros")
             return torch.zeros_like(loss)
@@ -708,30 +704,30 @@ class Trainer(pl.LightningModule):
 
     def shared_step(self, batch, stage='train', optimizer_idx=0, *args, **kwargs):
         """
-        共享训练、验证和测试阶段的步骤，优化以增强多样性和风格表现力
+        Shared training, validation, and testing phases, optimized to enhance diversity and stylistic expressiveness.
         """
-        # 获取图像和准备噪声
+        
         clean_images = batch['image']
 
-        # 随机变换增强多样性 - 仅在训练阶段且有一定概率
-        if stage == 'train' and torch.rand(1).item() < 0.3 and self.current_epoch > 2:  # 30%概率应用变换，从第3个epoch开始
-            # 应用随机颜色变换以增加多样性，但保持身份信息不变
+        
+        if stage == 'train' and torch.rand(1).item() < 0.3 and self.current_epoch > 2:  
+            
             clean_images = self.apply_random_color_transform(clean_images)
 
-        # 生成高质量噪声
+        
         noise = torch.randn(clean_images.shape, device=clean_images.device)
 
         bsz = clean_images.shape[0]
 
-        # 根据训练阶段调整时间步采样策略
+        
         if stage == 'train' and self.current_epoch > 5:
-            # 训练后期，更倾向于采样低噪声时间步，有助于生成更高质量的细节
+            
             weights = torch.linspace(1.0, 0.1, self.noise_scheduler.config.num_train_timesteps,
                                      device=clean_images.device)
             probs = weights / weights.sum()
             timesteps = torch.multinomial(probs, bsz, replacement=True).long()
         else:
-            # 正常均匀采样
+            
             timesteps = torch.randint(
                 0, self.noise_scheduler.config.num_train_timesteps, (bsz,),
                 device=clean_images.device
@@ -740,35 +736,35 @@ class Trainer(pl.LightningModule):
         loss_dict = {}
         total_loss = 0.0
 
-        # 仅在主优化器步骤中执行
+        
         if optimizer_idx == 0:
-            # 添加噪声到图像
+            
             noisy_images = self.noise_scheduler.add_noise(clean_images, noise, timesteps)
 
-            # 获取条件编码
+            
             encoder_hidden_states = self.get_encoder_hidden_states(batch, batch_size=None)
 
-            # 模型前向传播
+            
             noise_pred = self.model(noisy_images, timesteps, encoder_hidden_states=encoder_hidden_states).sample
 
-            # 计算基础MSE损失 - 控制基本重建质量
+            
             mse_loss = F.mse_loss(noise_pred, noise)
             loss_dict[f'{stage}/mse_loss'] = mse_loss
 
-            # 非训练阶段提前返回
+            
             if stage != 'train':
                 total_loss = mse_loss * self.hparams.losses.mse_loss_lambda
                 loss_dict[f'{stage}/total_loss'] = total_loss
                 return total_loss, loss_dict
 
-            # 处理VQ损失（如果存在）
+            
             if encoder_hidden_states is not None and 'vqloss' in encoder_hidden_states:
                 vqloss = encoder_hidden_states.pop('vqloss')
                 loss_dict[f'{stage}/vq_loss'] = vqloss
             else:
                 vqloss = 0.0
 
-            # 初始化各损失项
+            
             id_loss = torch.tensor(0.0, device=clean_images.device)
             spatial_loss = torch.tensor(0.0, device=clean_images.device)
             texture_loss = torch.tensor(0.0, device=clean_images.device)
@@ -777,33 +773,32 @@ class Trainer(pl.LightningModule):
             perceptual_loss = torch.tensor(0.0, device=clean_images.device)
             style_consistency_loss = torch.tensor(0.0, device=clean_images.device)
 
-            # 预处理图像以供后续损失计算使用
-            # 确保图像在[-1,1]范围内
+            
             clean_norm = torch.clamp(clean_images, -1.0, 1.0)
             noisy_norm = torch.clamp(noisy_images, -1.0, 1.0)
-            # 将图像转换到[0,1]范围，用于VGG特征提取
+            
             clean_norm_01 = (clean_norm + 1.0) / 2.0
             noisy_norm_01 = (noisy_norm + 1.0) / 2.0
 
-            # 计算ID损失和空间损失 - 确保保持身份特征
+            
             if self.hparams.losses.identity_consistency_loss_lambda > 0 or \
                     getattr(self.hparams.losses, 'spatial_consistency_loss_lambda', 0) > 0:
                 try:
                     id_loss, spatial_loss = calc_identity_consistency_loss(eps=noise_pred, timesteps=timesteps,
                                                                            noisy_images=noisy_images, batch=batch,
                                                                            pl_module=self)
-                    # 安全检查ID损失
+                    
                     if id_loss is None or torch.isnan(id_loss) or torch.isinf(id_loss):
                         id_loss = torch.tensor(0.0, device=clean_images.device)
                     else:
-                        # 限制ID损失值范围，避免异常值
+                        
                         id_loss = torch.clamp(id_loss, 0.0, 5.0)
 
-                    # 安全检查空间损失
+                   
                     if spatial_loss is None or torch.isnan(spatial_loss) or torch.isinf(spatial_loss):
                         spatial_loss = torch.tensor(0.0, device=clean_images.device)
                     else:
-                        # 限制空间损失值范围
+                        
                         spatial_loss = torch.clamp(spatial_loss, 0.0, 5.0)
 
                     loss_dict[f'{stage}/id_loss'] = id_loss
@@ -815,12 +810,12 @@ class Trainer(pl.LightningModule):
                     loss_dict[f'{stage}/id_loss'] = id_loss
                     loss_dict[f'{stage}/spatial_loss'] = spatial_loss
 
-            # 计算纹理损失 - 增强风格表现力
+            
             if self.hparams.losses.style_loss_lambda > 0:
                 try:
-                    # 计算纹理损失
+                    
                     texture_loss = self.compute_texture_loss(noisy_norm_01, clean_norm_01)
-                    # 安全限制纹理损失
+                    
                     texture_loss = torch.clamp(texture_loss, 0.0, 10.0)
                     loss_dict[f'{stage}/style_loss'] = texture_loss
                 except Exception as e:
@@ -828,11 +823,11 @@ class Trainer(pl.LightningModule):
                     texture_loss = torch.tensor(0.0, device=clean_images.device)
                     loss_dict[f'{stage}/style_loss'] = texture_loss
 
-            # 计算总变分损失 - 控制图像平滑度
+            
             if self.hparams.losses.total_variation_loss_lambda > 0:
                 try:
                     tv_loss = self.compute_total_variation_loss(noisy_images)
-                    # 安全限制总变分损失
+                    
                     tv_loss = torch.clamp(tv_loss, 0.0, 10.0)
                     loss_dict[f'{stage}/tv_loss'] = tv_loss
                 except Exception as e:
@@ -840,20 +835,20 @@ class Trainer(pl.LightningModule):
                     tv_loss = torch.tensor(0.0, device=clean_images.device)
                     loss_dict[f'{stage}/tv_loss'] = tv_loss
 
-            # 计算MML损失 - 促进生成多样性
+            
             if self.hparams.losses.mml_loss_lambda > 0:
                 try:
-                    # 直接从噪声预测中获取特征
+                    
                     with torch.no_grad():
                         outputs = self.recognition_model(noisy_images)
                         noisy_features = outputs[0]
 
-                    # 使用自适应边界值计算MML损失
+                   
                     progress = min(1.0, self.current_epoch / max(1, self.trainer.max_epochs))
-                    adaptive_margin = 0.3 + 0.2 * progress  # 随训练进度增加边界，增强多样性
+                    adaptive_margin = 0.3 + 0.2 * progress  
 
                     mml_loss = self.compute_mml_loss(noisy_features, margin=adaptive_margin)
-                    # 安全限制MML损失
+                    
                     mml_loss = torch.clamp(mml_loss, 0.0, 3.0)
                     loss_dict[f'{stage}/mml_loss'] = mml_loss
                 except Exception as e:
@@ -861,13 +856,13 @@ class Trainer(pl.LightningModule):
                     mml_loss = torch.tensor(0.0, device=clean_images.device)
                     loss_dict[f'{stage}/mml_loss'] = mml_loss
 
-            # 计算感知损失 - 保持高级语义特征
+            
             if hasattr(self.hparams.losses,
                        'perceptual_loss_lambda') and self.hparams.losses.perceptual_loss_lambda > 0:
                 try:
-                    # 计算感知损失
+                    
                     perceptual_loss = self.compute_perceptual_loss(noisy_norm_01, clean_norm_01)
-                    # 安全限制感知损失
+                    
                     perceptual_loss = torch.clamp(perceptual_loss, 0.0, 5.0)
                     loss_dict[f'{stage}/perceptual_loss'] = perceptual_loss
                 except Exception as e:
@@ -875,7 +870,7 @@ class Trainer(pl.LightningModule):
                     perceptual_loss = torch.tensor(0.0, device=clean_images.device)
                     loss_dict[f'{stage}/perceptual_loss'] = perceptual_loss
 
-            # 计算风格一致性损失 - 增强风格表现力，提高多样性
+            
             # In shared_step method, change this section:
             if hasattr(self.hparams.losses, 'style_consistency_lambda') and \
                     self.hparams.losses.style_consistency_lambda > 0 and stage == 'train':
@@ -891,10 +886,10 @@ class Trainer(pl.LightningModule):
                     style_consistency_loss = torch.tensor(0.0, device=clean_images.device)
                     loss_dict[f'{stage}/style_consistency_loss'] = style_consistency_loss
 
-            # 获取动态权重 - 根据训练阶段自动调整各损失的权重
+            
             weights = self.get_dynamic_weights()
 
-            # 应用动态权重
+            
             mse_term = mse_loss * weights['mse']
             id_term = id_loss * weights['id']
             spatial_term = spatial_loss * getattr(self.hparams.losses, 'spatial_consistency_loss_lambda', 0.0)
@@ -908,8 +903,8 @@ class Trainer(pl.LightningModule):
                                                                           getattr(self.hparams.losses,
                                                                                   'style_consistency_lambda', 0.05))
 
-            # 安全限制各加权损失，防止异常值
-            max_weighted_loss = 20.0  # 单项加权损失的最大允许值
+            
+            max_weighted_loss = 20.0  
             mse_term = torch.clamp(mse_term, 0.0, max_weighted_loss)
             id_term = torch.clamp(id_term, 0.0, max_weighted_loss)
             texture_term = torch.clamp(texture_term, 0.0, max_weighted_loss)
@@ -918,19 +913,19 @@ class Trainer(pl.LightningModule):
             perceptual_term = torch.clamp(perceptual_term, 0.0, max_weighted_loss)
             style_consistency_term = torch.clamp(style_consistency_term, 0.0, max_weighted_loss)
 
-            # 计算总损失
+            
             total_loss = mse_term + id_term + spatial_term + texture_term + tv_term + mml_term + perceptual_term + vqloss + style_consistency_term
 
-            # 添加总损失的安全检查
+            
             if torch.isnan(total_loss) or torch.isinf(total_loss) or total_loss > 100.0:
                 print(f"WARNING: Total loss ({total_loss.item():.4f}) is abnormal, resetting to safe value")
-                # 重置为合理的基础损失，确保继续训练
+                
                 total_loss = mse_loss * 5.0 + id_loss * 5.0 + texture_loss * 3.0 + perceptual_loss * 2.0
 
-            # 记录各损失项的贡献比例
-            if self.global_step % 100 == 0:  # 每100步记录一次
+            
+            if self.global_step % 100 == 0:  
                 total_value = total_loss.item()
-                if total_value > 0:  # 避免除零
+                if total_value > 0:  
                     loss_contrib = {
                         f'{stage}/mse_contrib': (mse_term / total_loss).item(),
                         f'{stage}/id_contrib': (id_term / total_loss).item(),
@@ -946,14 +941,14 @@ class Trainer(pl.LightningModule):
                         loss_contrib[f'{stage}/style_consistency_contrib'] = (
                                     style_consistency_term / total_loss).item()
 
-                    # 记录到日志
+                    
                     loss_dict.update(loss_contrib)
 
-                    # 打印当前损失分布
+                    
                     contrib_str = ", ".join([f"{k.split('/')[-1]}: {v:.3f}" for k, v in loss_contrib.items()])
                     print(f"Loss contributions: {contrib_str}")
 
-            # 打印加权损失值
+            
             print(
                 f"Weighted losses: MSE={mse_term.item():.4f}, ID={id_term.item():.4f}, "
                 f"Texture={texture_term.item():.4f}, TV={tv_term.item():.4f}, "
@@ -961,7 +956,7 @@ class Trainer(pl.LightningModule):
                 f"Style_Consistency={style_consistency_term.item():.4f}"
             )
 
-            # 记录最终的总损失
+            
             loss_dict[f'{stage}/total_loss'] = total_loss
 
         return total_loss, loss_dict
