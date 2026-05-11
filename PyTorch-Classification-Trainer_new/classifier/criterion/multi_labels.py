@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: torch-image-classification-pipeline
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2020-11-13 10:03:04
-# --------------------------------------------------------
-"""
+
 
 import torch
 import numpy as np
@@ -14,13 +7,7 @@ import numpy as np
 
 class MultiLabelLoss(object):
     def __init__(self, loss_type="BCE"):
-        """
-        nn.BCELoss: 二分类用的交叉熵，用的时候需要在该层前面加上Sigmoid函数
-        nn.BCEWithLogitsLoss: nn.BCELoss+Sigmoid层,这样做能够利用log_sum_exp trick，使得数值结果更加稳定
-        nn.MultiLabelMarginLoss: 多类别（multi-class）多分类（multi-classification）的 Hinge 损失
-
-        :param loss_type:
-        """
+       
         if loss_type == "BCE":
             self.crition = torch.nn.BCEWithLogitsLoss()
             print("use BCEWithLogitsLoss")
