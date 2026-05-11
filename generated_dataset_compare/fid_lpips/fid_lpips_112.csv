@@ -1,5 +1,0 @@
-Dataset,SynDir,RealDir,FID↓,LPIPS-intra↑,LPIPS-real2syn↓,SynCount,RealCount,PairsRequested,PairsUsedIntra,PairsUsedReal2Syn,ImageSize,FIDBatchSize,LPIPSBatchSize,NumWorkers,LPIPSNet,FIDMode,Seed,ElapsedSec
-MDCF,/data/adaface_data/MDCF,/data/adaface_data/webface_lkf/webface,67.654738,0.411832,0.435377,500000,490623,5000,5000,5000,112,128,128,4,alex,custom_stats,42,814.57
-SynFace,/data/adaface_data/SynFace,/data/adaface_data/webface_lkf/webface,188.517235,0.261226,0.415340,499996,490623,5000,5000,5000,112,128,128,4,alex,custom_stats,42,825.61
-DigiFace,/data/adaface_data/DigiFace,/data/adaface_data/webface_lkf/webface,133.269846,0.430915,0.488459,498706,490623,5000,5000,5000,112,128,128,4,alex,custom_stats,42,888.83
-DCFace,/data/adaface_data/DCFace,/data/adaface_data/webface_lkf/webface,38.471714,0.339618,0.411082,500000,490623,5000,5000,5000,112,128,128,4,alex,custom_stats,42,818.24
