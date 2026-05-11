@@ -1,9 +1,5 @@
 # -*-coding: utf-8 -*-
-"""
-    @Author : Pan
-    @E-mail : 390737991@qq.com
-    @Date   : 2019-02-14 15:34:50
-"""
+
 
 from torch.nn import Conv2d, Sequential, ModuleList, ReLU
 from ultra_models.nn.mb_tiny_RFB import Mb_Tiny_RFB
