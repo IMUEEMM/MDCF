@@ -74,7 +74,7 @@ class Trainer(pl.LightningModule):
         self.lpips_loss = LPIPS().to(self.device)
         self.perceptual_loss = VGGPerceptualLoss().to(self.device)
 
-        # 确保这些模块在eval模式
+        
         self.lpips_loss.eval()
         self.perceptual_loss.eval()
         # gq
@@ -152,14 +152,13 @@ class Trainer(pl.LightningModule):
 
         loss_dict = {}
         total_loss = 0.0
-        #MixingStage应该是通过将id和style的特征传递给encoder_hidden_states中的cross_attn和stylemod，
-        # 并将其作为条件输入给UNetModel。UNetModel在前向传播中使用这些特征来影响生成的图像。
+        
         if optimizer_idx == 0:
             noisy_images = self.noise_scheduler.add_noise(clean_images, noise, timesteps)
             encoder_hidden_states = self.get_encoder_hidden_states(batch, batch_size=None)
             noise_pred = self.model(noisy_images, timesteps, encoder_hidden_states=encoder_hidden_states).sample
 
-            # 基础MSE损失
+           
             mse_loss = F.mse_loss(noise_pred, noise)
             total_loss = total_loss + mse_loss * self.hparams.losses.mse_loss_lambda
             loss_dict[f'{stage}/mse_loss'] = mse_loss
@@ -168,26 +167,26 @@ class Trainer(pl.LightningModule):
                 loss_dict[f'{stage}/total_loss'] = total_loss
                 return total_loss, loss_dict
 
-            # VQ损失
+           
             if encoder_hidden_states is not None and 'vqloss' in encoder_hidden_states:
                 vqloss = encoder_hidden_states.pop('vqloss')
                 loss_dict[f'{stage}/vq_loss'] = vqloss
                 total_loss = total_loss + vqloss
 
-            # 一致性损失计算
+         
             if (self.hparams.losses.identity_consistency_loss_lambda > 0 or
                     self.hparams.losses.spatial_consistency_loss_lambda > 0):
                     #or
-                    #self.hparams.losses.structure_consistency_loss_lambda > 0 or  # 新增
-                    #self.hparams.losses.semantic_consistency_loss_lambda > 0):  # 新增
+                    #self.hparams.losses.structure_consistency_loss_lambda > 0 or 
+                    #self.hparams.losses.semantic_consistency_loss_lambda > 0):  
 
-                # 预测原始图像
+             
                 x_0_pred = calculate_x0_from_eps(eps=noise_pred,
                                                  noisy_images=noisy_images,
                                                  timesteps=timesteps,
                                                  scheduler=self.noise_scheduler)
 
-                # ID和空间一致性损失
+               
                 id_loss, spatial_loss = calc_identity_consistency_loss(
                     eps=noise_pred,
                     timesteps=timesteps,
@@ -196,21 +195,21 @@ class Trainer(pl.LightningModule):
                     pl_module=self
                 )
 
-                # 结构一致性损失  the loss
+                # loss of structural consistency 
                 if self.hparams.losses.structure_consistency_loss_lambda > 0:
                     print('news tructure loss')
                     structure_loss = self.lpips_loss(x_0_pred, batch['image'])
                     total_loss = total_loss + structure_loss * self.hparams.losses.structure_consistency_loss_lambda
                     loss_dict[f'{stage}/structure_loss'] = structure_loss
 
-                # 语义一致性损失
+                # Semantic consistency loss
                 if self.hparams.losses.semantic_consistency_loss_lambda > 0:
                     print('new semant loss')
                     semantic_loss = self.perceptual_loss(x_0_pred, batch['image'])
                     total_loss = total_loss + semantic_loss * self.hparams.losses.semantic_consistency_loss_lambda
                     loss_dict[f'{stage}/semantic_loss'] = semantic_loss
 
-                #添加ID和空间损失
+                #Add ID and space loss
 
                 total_loss = total_loss + id_loss * self.hparams.losses.identity_consistency_loss_lambda
                 if spatial_loss is not None:
