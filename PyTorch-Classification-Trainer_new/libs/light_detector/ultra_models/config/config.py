@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: Ultra-Light-Fast-Generic-Face-Detector-1MB
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2020-07-02 10:20:19
-# --------------------------------------------------------
-"""
+
 import numpy as np
 
 face_config = {
