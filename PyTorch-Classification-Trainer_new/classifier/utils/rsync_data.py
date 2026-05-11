@@ -1,10 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Author : Pan
-# @Date   : 2019-9-20 13:18:34
-# --------------------------------------------------------
-"""
+
 
 import os
 import sysrsync
@@ -27,16 +22,7 @@ def polyaxon_root(dir, data_node):
 
 
 def get_polyaxon_dataroot(dir="", data_node="ceph", use_local=False):
-    """
-    datauser@192.168.68.79:/nasdata/atp/data(上传至nas数据存储节点，代码中可使用 get_data_paths()['data-pool'] 访问）
-    datauser@192.168.68.79:/sharedata06 （上传至SSD数据存储节点，代码中可使用 get_data_paths()['ssd'] 访问）
-    datauser@192.168.68.79:/sharedata（上传至SSD数据存储节点，代码中可使用 get_data_paths()['ssd20'] 访问）
-    datauser@192.168.68.79:/atpcephdata(上传至ceph存储，代码中可使用get_data_paths()['ceph']访问)
-    :param dir: str or list
-    :param data_node: data_node APT数据节点,ceph or newceph
-    :param use_local: 是否将数据拷贝到本地数据节点
-    :return:
-    """
+   
     if isinstance(dir, str):
         dir = polyaxon_root(dir, data_node) if dir else dir
     elif isinstance(dir, list):
@@ -49,18 +35,7 @@ def get_polyaxon_dataroot(dir="", data_node="ceph", use_local=False):
 
 
 def polyaxon_env(data_root, val_root, val_dataset, update=False, use_local=True):
-    """
-    get_data_paths()['ssd']指向的是SSD数据存储节点，在每个训练节点的挂载路径为：/sharedata06；
-    get_data_paths()['data-pool']指向nasdata节点，在每个训练节点的挂载路径为：/nasdata/atp/data，
-    get_data_paths()['ssd20']指向的是20T的SSD数据存储节点，在每个训练节点的挂载路径为：/sharedata；
-    # 训练机器本地盘路径
-    host_path = get_data_paths()['host-path']
-    :param data_root:
-    :param val_root:
-    :param val_dataset:
-    :param update : data
-    :return:
-    """
+  
     from polyaxon_client.tracking import get_data_paths, get_outputs_path
     print("The environment is polyaxon")
     # polyaxon_dataroot = os.path.join(get_data_paths()["data-pool"], 'FaceData')  # upload data to TFR file
@@ -95,17 +70,12 @@ def polyaxon_env(data_root, val_root, val_dataset, update=False, use_local=True)
 
 
 def rsync_data_node(dir, dst_node='host-path'):
-    """
-    同步数据到指定数据节点
-    :param dir: 原始数据路径
-    :param dst_node: 需要拷贝到的数据节点
-    :return:
-    """
+  
     from polyaxon_client.tracking import get_data_paths, get_outputs_path
     time = datetime.strftime(datetime.now(), '%Y%m%d%H%M%S')
     dst_root = os.path.join(get_data_paths()[dst_node], time)
-    # fix a Bug: ATP无法通过os.path.isfile判断是否是文件
-    # isfile = os.path.isfile(dir)
+
+    
     isfile = len(dir.split(".")) > 1
     name = os.path.basename(dir)
     print("isfile:{},{}".format(isfile, dir))
@@ -126,12 +96,7 @@ def rsync_data_node(dir, dst_node='host-path'):
 
 
 def rsync_dataset_node(dir, dst_node='host-path'):
-    """
-    同步数据到指定数据节点
-    :param src_path: 原始数据路径
-    :param dst_node: 需要拷贝到的数据节点
-    :return:
-    """
+  
     if isinstance(dir, str):
         dir = rsync_data_node(dir, dst_node) if dir else dir
     elif isinstance(dir, list):
