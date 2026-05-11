@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: torch-Face-Recognize-Pipeline
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2019-12-31 09:11:25
-# --------------------------------------------------------
-"""
+
 import glob
 import os
 import time
@@ -93,34 +86,20 @@ class WriterTXT(object):
 
 
 def read_json_data(json_path):
-    """
-    读取数据
-    :param json_path:
-    :return:
-    """
+    
     with open(json_path, 'r') as f:
         json_data = json.load(f)
     return json_data
 
 
 def write_json_path(out_json_path, json_data):
-    """
-    写入 JSON 数据
-    :param out_json_path:
-    :param json_data:
-    :return:
-    """
+
     with open(out_json_path, 'w', encoding="utf-8") as f:
         json.dump(json_data, f, indent=4, ensure_ascii=False)
 
 
 def write_data(filename, content_list, mode='w'):
-    """保存list[list[]]的数据到txt文件
-    :param filename:文件名
-    :param content_list:需要保存的数据,type->list
-    :param mode:读写模式:'w' or 'a'
-    :return: void
-    """
+  
     with open(filename, mode=mode, encoding='utf-8') as f:
         for line_list in content_list:
             # 将list转为string
@@ -130,12 +109,7 @@ def write_data(filename, content_list, mode='w'):
 
 
 def write_list_data(filename, list_data, mode='w'):
-    """保存list[]的数据到txt文件，每个元素分行
-    :param filename:文件名
-    :param list_data:需要保存的数据,type->list
-    :param mode:读写模式:'w' or 'a'
-    :return: void
-    """
+   
     with open(filename, mode=mode, encoding='utf-8') as f:
         for line in list_data:
             # 将list转为string
@@ -144,18 +118,7 @@ def write_list_data(filename, list_data, mode='w'):
 
 
 def read_data(filename, split=" ", convertNum=True):
-    """
-    读取txt数据函数
-    :param filename:文件名
-    :param split   :分割符
-    :param convertNum :是否将list中的string转为int/float类型的数字
-    :return: txt的数据列表
-    Python中有三个去除头尾字符、空白符的函数，它们依次为:
-    strip： 用来去除头尾字符、空白符(包括\n、\r、\t、' '，即：换行、回车、制表符、空格)
-    lstrip：用来去除开头字符、空白符(包括\n、\r、\t、' '，即：换行、回车、制表符、空格)
-    rstrip：用来去除结尾字符、空白符(包括\n、\r、\t、' '，即：换行、回车、制表符、空格)
-    注意：这些函数都只会删除头和尾的字符，中间的不会删除。
-    """
+  
     with open(filename, mode="r", encoding='utf-8') as f:
         content_list = f.readlines()
         if split is None:
@@ -221,15 +184,7 @@ def save_file_root_list(file_root: str,
                         replace_postfix=False,
                         add_dirname=False,
                         shuffle=False):
-    """
-    保存file_dir目录下所有后缀名为postfix的文件
-    :param file_root: 文件根目录
-    :param out_path: 保存列表的路径,默认为file_dir的上一级目录"file_id.txt"
-    :param postfix: 文件后缀名,支持多个后缀格式
-    :param remove_postfix: <bool> or <str>文件列表是否包含后缀名
-    :param dirname: 文件列表是否增加父目录名称
-    :return:
-    """
+  
     file_dir_len = len(file_root)
     if not file_root.endswith(os.sep):
         file_dir_len = file_dir_len + 1
@@ -257,11 +212,7 @@ def save_file_root_list(file_root: str,
 
 
 def is_int(str):
-    """
-    判断是否为整数
-    :param str:
-    :return:
-    """
+ 
     try:
         x = int(str)
         return isinstance(x, int)
@@ -270,11 +221,7 @@ def is_int(str):
 
 
 def is_float(str):
-    """
-    判断是否为整数和小数
-    :param str:
-    :return:
-    """
+    
     try:
         x = float(str)
         return isinstance(x, float)
@@ -296,13 +243,7 @@ def list2str(content_list):
 
 
 def get_images_list(image_dir, postfix=['*.jpg'], basename=False):
-    '''
-    获得文件列表
-    :param image_dir: 图片文件目录
-    :param postfix: 后缀名，可是多个如，['*.jpg','*.png']
-    :param basename: 返回的列表是文件名（True），还是文件的完整路径(False)
-    :return:
-    '''
+  
     images_list = []
     for format in postfix:
         image_format = os.path.join(image_dir, format)
@@ -316,11 +257,7 @@ def get_images_list(image_dir, postfix=['*.jpg'], basename=False):
 
 
 def get_basename(file_list):
-    """
-    get files basename
-    :param file_list:
-    :return:
-    """
+   
     dest_list = []
     for file_path in file_list:
         basename = os.path.basename(file_path)
@@ -461,13 +398,13 @@ def copy_dir(src, dst):
 
 
 def move_file(srcfile, dstfile):
-    """ 移动文件或重命名"""
+   
     if not os.path.isfile(srcfile):
         print("%s not exist!" % (srcfile))
     else:
-        fpath, fname = os.path.split(dstfile)  # 分离文件名和路径
+        fpath, fname = os.path.split(dstfile) 
         if not os.path.exists(fpath):
-            os.makedirs(fpath)  # 创建路径
+            os.makedirs(fpath)  
         shutil.move(srcfile, dstfile)
         # print("copy %s -> %s"%( srcfile,dstfile))
         # time.sleep(1 / 1000.)
@@ -483,10 +420,10 @@ def copy_file(srcfile, dstfile):
     if not os.path.isfile(srcfile):
         print("%s not exist!" % (srcfile))
     else:
-        fpath, fname = os.path.split(dstfile)  # 分离文件名和路径
+        fpath, fname = os.path.split(dstfile)  
         if not os.path.exists(fpath):
-            os.makedirs(fpath)  # 创建路径
-        shutil.copyfile(srcfile, dstfile)  # 复制文件
+            os.makedirs(fpath) 
+        shutil.copyfile(srcfile, dstfile)  
         # print("copy %s -> %s"%( srcfile,dstfile))
         # time.sleep(1 / 1000.)
 
@@ -495,23 +432,23 @@ def copy_file_to_dir(srcfile, des_dir):
     if not os.path.isfile(srcfile):
         print("%s not exist!" % (srcfile))
     else:
-        fpath, fname = os.path.split(srcfile)  # 分离文件名和路径
+        fpath, fname = os.path.split(srcfile)  
         if not os.path.exists(des_dir):
-            os.makedirs(des_dir)  # 创建路径
+            os.makedirs(des_dir)  
         dstfile = os.path.join(des_dir, fname)
-        shutil.copyfile(srcfile, dstfile)  # 复制文件
+        shutil.copyfile(srcfile, dstfile)  
 
 
 def move_file_to_dir(srcfile, des_dir):
     if not os.path.isfile(srcfile):
         print("%s not exist!" % (srcfile))
     else:
-        fpath, fname = os.path.split(srcfile)  # 分离文件名和路径
+        fpath, fname = os.path.split(srcfile)  
         if not os.path.exists(des_dir):
-            os.makedirs(des_dir)  # 创建路径
+            os.makedirs(des_dir)  
         dstfile = os.path.join(des_dir, fname)
-        # shutil.copyfile(srcfile, dstfile)  # 复制文件
-        move_file(srcfile, dstfile)  # 复制文件
+        # shutil.copyfile(srcfile, dstfile)  
+        move_file(srcfile, dstfile)  
 
 
 def merge_dir(src, dst, sub, merge_same):
@@ -530,27 +467,6 @@ def merge_dir(src, dst, sub, merge_same):
     copy_dir(src_dir, dst_dir)
 
 
-# def merge_dir(src, dst, merge_same=False):
-#     '''
-#     move and merge files, move/merge files from source directory to dst directory
-#     root 所指的是当前正在遍历的这个文件夹的本身的地址
-#     dirs 是一个 list ，内容是该文件夹中所有的目录的名字(不包括子目录)
-#     files 同样是 list , 内容是该文件夹中所有的文件(不包括子目录)
-#     :param source_dir:
-#     :param dest_dir:
-#     :return:
-#     '''
-#     if not os.path.exists(src):
-#         print("\nno src path:{}".format(src))
-#     for root, dirs, files in os.walk(src, topdown=False):
-#         dest_path = os.path.join(dst, os.path.relpath(root, src))
-#         if not os.path.exists(dest_path):
-#             os.makedirs(dest_path)
-#         for filename in files:
-#             copy_file(
-#                 os.path.join(root, filename),
-#                 os.path.join(dest_path, filename)
-#             )
 
 
 def create_dir(parent_dir, dir1=None, filename=None):
@@ -584,12 +500,7 @@ def create_file_path(filename):
 
 
 def merge_list(data1, data2):
-    '''
-    将两个list进行合并
-    :param data1:
-    :param data2:
-    :return:返回合并后的list
-    '''
+   
     if not len(data1) == len(data2):
         return
     all_data = []
@@ -603,12 +514,7 @@ def merge_list(data1, data2):
 
 
 def split_list(data, split_index=1):
-    '''
-    将data切分成两部分
-    :param data: list
-    :param split_index: 切分的位置
-    :return:
-    '''
+   
     data1 = []
     data2 = []
     for d in data:
@@ -620,11 +526,7 @@ def split_list(data, split_index=1):
 
 
 def getFilePathList(file_dir):
-    '''
-    获取file_dir目录下，所有文本路径，包括子目录文件
-    :param rootDir:
-    :return:
-    '''
+ 
     filePath_list = []
     for walk in os.walk(file_dir):
         part_filePath_list = [os.path.join(walk[0], file).replace("\\", "/") for file in walk[2]]
@@ -633,18 +535,14 @@ def getFilePathList(file_dir):
 
 
 def get_sub_directory_list(input_dir):
-    '''
-    当前路径下所有子目录
-    :param input_dir:
-    :return:
-    '''
+   
     dirs_list = []
     for root, dirs, files in os.walk(input_dir):
         dirs_list = dirs
         break
-    # print(root)   # 当前目录路径
-    # print(dirs)   # 当前路径下所有子目录
-    # print(files)  # 当前路径下所有非目录子文件
+    # print(root)  
+    # print(dirs)  
+    # print(files) 
     dirs_list.sort()
     return dirs_list
 
@@ -693,12 +591,7 @@ def get_files_lists(image_dir, subname="", postfix=["*.jpg", "*.png"], shuffle=F
 
 
 def get_files(file_dir, postfix=None):
-    '''
-    获得file_dir目录下，后缀名为postfix所有文件列表，包括子目录
-    :param file_dir:
-    :param postfix: ['*.jpg','*.png'],postfix=None表示全部文件
-    :return:
-    '''
+   
     file_list = []
     filePath_list = getFilePathList(file_dir)
     if postfix is None:
@@ -715,17 +608,11 @@ def get_files(file_dir, postfix=None):
 
 
 def get_files_labels(files_dir, postfix=None):
-    '''
-    获取files_dir路径下所有文件路径，以及labels,其中labels用子级文件名表示
-    files_dir目录下，同一类别的文件放一个文件夹，其labels即为文件的名
-    :param files_dir:
-    :postfix 后缀名
-    :return:filePath_list所有文件的路径,label_list对应的labels
-    '''
+    
     # filePath_list = getFilePathList(files_dir)
     filePath_list = get_files(files_dir, postfix=postfix)
     print("files nums:{}".format(len(filePath_list)))
-    # 获取所有样本标签
+    
     label_list = []
     for filePath in filePath_list:
         label = filePath.split(os.sep)[-2]
@@ -734,18 +621,13 @@ def get_files_labels(files_dir, postfix=None):
     labels_set = list(set(label_list))
     # print("labels:{}".format(labels_set))
 
-    # 标签统计计数
+   
     # print(pd.value_counts(label_list))
     return filePath_list, label_list
 
 
 def decode_label(label_list, name_table):
-    '''
-    根据name_table解码label
-    :param label_list:
-    :param name_table:
-    :return:
-    '''
+   
     name_list = []
     for label in label_list:
         name = name_table[label]
@@ -754,13 +636,7 @@ def decode_label(label_list, name_table):
 
 
 def encode_label(name_list, name_table, unknow=0):
-    '''
-    根据name_table，编码label
-    :param name_list:
-    :param name_table:
-    :param unknow :未知的名称，默认label为0,一般在name_table中index=0是背景，未知的label也当做背景处理
-    :return:
-    '''
+    
     label_list = []
     # name_table = {name_table[i]: i for i in range(len(name_table))}
     for name in name_list:
@@ -823,21 +699,16 @@ def read_pair_data(filename, split=True):
 
 
 def check_files(files_list, sizeTh=1 * 1024, isRemove=False):
-    ''' 去除不存的文件和文件过小的文件列表
-    :param files_list:
-    :param sizeTh: 文件大小阈值,单位：字节B，默认1000B ,33049513/1024/1024=33.0MB
-    :param isRemove: 是否在硬盘上删除被损坏的原文件
-    :return:
-    '''
+  
     i = 0
     while i < len(files_list):
         path = files_list[i]
-        # 判断文件是否存在
+        
         if not (os.path.exists(path)):
             print(" non-existent file:{}".format(path))
             files_list.pop(i)
             continue
-        # 判断文件是否为空
+       
         f_size = os.path.getsize(path)
         if f_size < sizeTh:
             print(" empty file:{}".format(path))
@@ -864,10 +735,7 @@ def get_files_id(file_list):
 
 
 def get_loacl_eth2():
-    '''
-    想要获取linux设备网卡接口，并用列表进行保存
-    :return:
-    '''
+    
     eth_list = []
     os.system("ls -l /sys/class/net/ | grep -v virtual | sed '1d' | awk 'BEGIN {FS=\"/\"} {print $NF}' > eth.yaml")
     try:
@@ -882,10 +750,7 @@ def get_loacl_eth2():
 
 
 def get_loacl_eth():
-    '''
-    想要获取linux设备网卡接口，并用列表进行保存
-    :return:
-    '''
+    
     eth_list = []
     cmd = "ls -l /sys/class/net/ | grep -v virtual | sed '1d' | awk 'BEGIN {FS=\"/\"} {print $NF}'"
     try:
@@ -902,10 +767,7 @@ def get_loacl_eth():
 
 
 def merge_files(files_list):
-    """
-    合并文件列表
-    :return:
-    """
+   
     content_list = []
     for file in files_list:
         data = read_data(file)
@@ -914,31 +776,7 @@ def merge_files(files_list):
 
 
 def multi_thread_task(content_list, func, num_processes=4, remove_bad=False, Async=True, **kwargs):
-    """
-    多线程处理content_list的数据
-    Usage:
-        def task_fun(item, save_root):
-            '''
-            :param item: 对应content_list的每一项item
-            :param save_root: 对应kwargs
-            :return:
-            '''
-            pass
-        multi_thread_task(content_list,
-                          func=task_fun,
-                          num_processes=num_processes,
-                          remove_bad=remove_bad,
-                          Async=Async,
-                          save_root=save_root)
-    =====================================================
-    :param content_list: content_list
-    :param func: func：task function
-    :param num_processes: 开启线程个数
-    :param remove_bad: 是否去除下载失败的数据
-    :param Async:是否异步
-    :param kwargs:需要传递给func的相关参数
-    :return: 返回图片的存储地址列表
-    """
+   
     from multiprocessing.pool import ThreadPool
     # 开启多线程
     pool = ThreadPool(processes=num_processes)
