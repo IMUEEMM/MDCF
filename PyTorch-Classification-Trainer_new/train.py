@@ -1,9 +1,5 @@
 # -*-coding: utf-8 -*-
-"""
-    @Author : Pan
-    @E-mail : 390737991@qq.com
-    @Date   : 2022-03-27 22:09:32
-"""
+
 import os
 import sys
 
@@ -114,20 +110,21 @@ class ClassificationTrainer(trainer.EngineTrainer):
         return model
 
     def build_callbacks(self, cfg, **kwargs):
-        """定义回调函数"""
+        """Define callback function"""
         self.logger.info("build_callbacks")
-        # 准确率记录回调函数
+        # Accuracy recording callback function
         acc_record = accuracy_recorder.AccuracyRecorder(target_names=cfg.classes,
                                                         indicator="Accuracy")
-        # loss记录回调函数
+        # loss record callback function
         loss_record = losses_recorder.LossesRecorder(indicator="loss")
-        # Tensorboard Log等历史记录回调函数
+        
+        # History callback functions such as Tensorboard Log
         history = log_history.LogHistory(log_dir=cfg.log_root,
                                          log_freq=cfg.log_freq,
                                          logger=self.logger,
                                          indicators=["loss", "Accuracy"],
                                          is_main_process=self.is_main_process)
-        # 模型保存回调函数
+        # Model save callback function
         checkpointer = model_checkpoint.ModelCheckpoint(model=self.model,
                                                         optimizer=self.optimizer,
                                                         moder_dir=cfg.model_root,
@@ -135,7 +132,8 @@ class ClassificationTrainer(trainer.EngineTrainer):
                                                         start_save=-1,
                                                         indicator="Accuracy",
                                                         logger=self.logger)
-        # 学习率调整策略回调函数
+        
+        # Learning rate adjustment strategy callback function
         lr_scheduler = build_scheduler.get_scheduler(cfg.scheduler,
                                                      optimizer=self.optimizer,
                                                      lr_init=cfg.lr,
