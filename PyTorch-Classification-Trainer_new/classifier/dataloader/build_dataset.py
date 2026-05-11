@@ -1,9 +1,5 @@
 # -*-coding: utf-8 -*-
-"""
-    @Author : Pan
-    @E-mail : 390737991@qq.com
-    @Date   : 2021-04-13 15:12:08
-"""
+
 import numpy as np
 from classifier.dataloader import parser_imagefolder
 
