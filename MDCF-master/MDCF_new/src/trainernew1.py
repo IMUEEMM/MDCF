@@ -45,11 +45,11 @@ class Trainer(pl.LightningModule):
         #     self.model.enable_gradient_checkpointing()
 
         vgg = models.vgg16(pretrained=True)
-       # self.feature_extractor = torch.nn.Sequential(*list(vgg.features[:16])).eval()  # 使用前16层
+       # self.feature_extractor = torch.nn.Sequential(*list(vgg.features[:16])).eval()  
         self.feature_extractor = torch.nn.Sequential(*list(vgg.features[:16])).eval()
 
         for param in self.feature_extractor.parameters():
-            param.requires_grad = False  # 冻结参数
+            param.requires_grad = False 
 
         self.valid_loss_metric = torchmetrics.MeanMetric()
 
@@ -88,11 +88,7 @@ class Trainer(pl.LightningModule):
                 param.requires_grad = False
 
     def gram_matrix(self, features):
-        """
-        计算 Gram 矩阵
-        :param features: VGG 特征提取后的特征，形状为 (B, C, H, W)
-        :return: Gram 矩阵，形状为 (B, C, C)
-        """
+        
         b, c, h, w = features.size()
         features = features.view(b, c, h * w)
         gram = torch.bmm(features, features.transpose(1, 2))  # 计算 Gram 矩阵
@@ -101,20 +97,16 @@ class Trainer(pl.LightningModule):
 
 
     def compute_total_variation_loss(self, image):
-        """
-        计算 Total Variation Loss
-        :param image: 输入图像 (B, C, H, W)
-        :return: Total Variation Loss
-        """
+        
         tv_h = torch.pow(image[:, :, 1:, :] - image[:, :, :-1, :], 2).sum()
         tv_w = torch.pow(image[:, :, :, 1:] - image[:, :, :, :-1], 2).sum()
-        return (tv_h + tv_w) / image.numel()  # 归一化
+        return (tv_h + tv_w) / image.numel()  
 
     def compute_mml_loss(self, features, margin=0.1):
-        features = F.normalize(features, p=2, dim=1)  # 确保归一化
-        similarity_matrix = torch.mm(features, features.t())  # 余弦相似度
-        dist_matrix = 1 - similarity_matrix  # 余弦距离
-        dist_matrix = dist_matrix + torch.eye(features.size(0), device=features.device) * 2  # 忽略自身
+        features = F.normalize(features, p=2, dim=1) 
+        similarity_matrix = torch.mm(features, features.t())  
+        dist_matrix = 1 - similarity_matrix  
+        dist_matrix = dist_matrix + torch.eye(features.size(0), device=features.device) * 2  
         min_dist = dist_matrix.min(dim=1)[0]
         print(f"Min cosine distance: {min_dist.min().item()}, Max cosine distance: {min_dist.max().item()}")
         mml_loss = F.relu(margin - min_dist).mean()
@@ -221,33 +213,33 @@ class Trainer(pl.LightningModule):
                 loss_dict[f'{stage}/id_loss'] = id_loss
 
             # ==============================
-                # 计算风格损失 (Style Loss)
+                # Style Loss
 
             from torchvision.transforms.functional import normalize
 
             def preprocess_image(image):
                 """
-                使用 ImageNet 的均值和标准差对图像进行归一化
+                Images are normalized using the mean and standard deviation from ImageNet.
                 """
                 return normalize(image, mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 
 
 
             if self.hparams.losses.style_loss_lambda > 0:
-                # 打印原始范围
+                
                # print(f"Original Clean images: min={clean_images.min().item()}, max={clean_images.max().item()}")
 
-                # 将输入范围从 [-1, 1] 调整到 [0, 1]
+                
                 clean_images1 = (clean_images + 1.0) / 2.0
                # print(f"Rescaled Clean images (0-1): min={clean_images1.min().item()}, max={clean_images.max().item()}")
 
-                # 添加噪声并限制范围
-                noise = torch.randn(clean_images1.shape).to(clean_images.device) * 0.1  # 降低噪声强度
+                
+                noise = torch.randn(clean_images1.shape).to(clean_images.device) * 0.1  
                 noisy_images1 = self.noise_scheduler.add_noise(clean_images, noise, timesteps)
                 noisy_images1 = torch.clamp(noisy_images1, min=0.0, max=1.0)
                # print(f"Noisy images (0-1): min={noisy_images1.min().item()}, max={noisy_images.max().item()}")
 
-                # 归一化到 ImageNet 分布
+               
                 clean_images1 = preprocess_image(clean_images1)
                 noisy_images1 = preprocess_image(noisy_images1)
                 # print(
@@ -255,31 +247,31 @@ class Trainer(pl.LightningModule):
                 # print(
                 #     f"Noisy images (ImageNet normalized): min={noisy_images1.min().item()}, max={noisy_images1.max().item()}")
 
-                # 提取特征
+                
                 gen_features = self.feature_extractor(noisy_images1)
                 target_features = self.feature_extractor(clean_images)
 
 
 
-                # 计算 Gram 矩阵
+                
                 gen_gram = self.gram_matrix(gen_features)
                 target_gram = self.gram_matrix(target_features)
 
-                # 裁剪 Gram 矩阵范围
+                
                 gen_gram = torch.clamp(gen_gram, min=-10.0, max=10.0)
                 target_gram = torch.clamp(target_gram, min=-10.0, max=10.0)
 
-                # 打印 Gram 矩阵范围
+               
                 #print(f"Generated Gram matrix: min={gen_gram.min().item()}, max={gen_gram.max().item()}")
                 #print(f"Target Gram matrix: min={target_gram.min().item()}, max={target_gram.max().item()}")
 
-                # 计算 Style Loss
+                #  Style Loss
                 style_loss = F.mse_loss(gen_gram, target_gram)
                 total_loss = total_loss + style_loss * self.hparams.losses.style_loss_lambda
                 loss_dict[f'{stage}/style_loss'] = style_loss
 
             # ==============================
-            # 新增总变分损失 (Total Variation Loss)
+            # Total Variation Loss
             # ==============================
             if self.hparams.losses.total_variation_loss_lambda > 0:
                 tv_loss = self.compute_total_variation_loss(noisy_images)
@@ -288,8 +280,8 @@ class Trainer(pl.LightningModule):
 
             if self.hparams.losses.mml_loss_lambda > 0 and stage == 'train':
                 pred_images = self.batch_step(noise_pred, timesteps, noisy_images)
-                outputs = self.recognition_model(pred_images)  # 获取模型输出
-                pred_features = outputs[0]  # 提取特征张量（假设是第一个元素）
+                outputs = self.recognition_model(pred_images)  
+                pred_features = outputs[0]  
                 mml_loss = self.compute_mml_loss(pred_features, margin=0.5)
                 total_loss = total_loss + mml_loss * self.hparams.losses.mml_loss_lambda
                 loss_dict[f'{stage}/mml_loss'] = mml_loss
