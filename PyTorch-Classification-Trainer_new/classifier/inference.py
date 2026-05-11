@@ -1,9 +1,5 @@
 # -*-coding: utf-8 -*-
-"""
-    @Author : Pan
-    @E-mail : 390737991@qq.com
-    @Date   : 2021-08-02 17:48:45
-"""
+
 import argparse
 import numpy as np
 import torch
