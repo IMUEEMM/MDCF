@@ -81,15 +81,15 @@ class PriorBoxes():
         :return:
         """
         print("input_size:{}".format(self.input_size))
-        # 多尺度特征检测:共4层,对应的缩减率[8, 16, 32, 64]
+       
         # shrinkage = [8, 16, 32, 64]
         shrinkage = self.shrinkage
-        feature_map_w_h_list = []  # 每个尺度输出特征的大小:[[f0_w,f1_w,f2_w,f3_w],[f0_h,f1_h,f2_h,f3_h]]
+        feature_map_w_h_list = []  
         for size in self.input_size:
             s = [math.ceil(size / s) for s in shrinkage]  #
             feature_map_w_h_list.append(s)
 
-        # 计算特征缩减率:shrinkage_list近似等于[shrinkage,shrinkage],要求更精确
+     
         # shrinkage_list = [shrinkage, shrinkage]
         shrinkage_list = []
         for i in range(0, len(self.input_size)):
@@ -115,15 +115,7 @@ class PriorBoxes():
                         min_boxes,
                         aspect_ratios,
                         clamp=True) -> torch.Tensor:
-        """
-        :param feature_map_list: 每个尺度输出特征的大小:[[f0_w,f1_w,f2_w,f3_w],[f0_h,f1_h,f2_h,f3_h]]
-        :param shrinkage_list: 特征缩减率
-        :param input_size: model input size
-        :param min_boxes:  anchor size: [[32], [48], [64, 96], [128, 192, 256]]
-        :param aspect_ratios: anchor rate= width:height,aspect_ratios=[[1.0, 1.0], [1.2, 1.5], [1.0, 2.0]]
-        :param clamp:是否限制上下限范围[0.0, 1.0]
-        :return:
-        """
+      
         priors = []
         for index in range(0, len(feature_map_list[0])):
             scale_w = input_size[0] / shrinkage_list[0][index]
