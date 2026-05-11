@@ -63,7 +63,7 @@ def main():
 
     logger.log("creating samples...")
     count = 0
-    #直到生成的样本数量 count * args.batch_size 达到 args.num_samples。
+    
     while count * args.batch_size < args.num_samples:
         sample = diffusion.p_sample_loop(
             model,
