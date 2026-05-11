@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2019-12-31 09:11:25
-# --------------------------------------------------------
-"""
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -16,7 +10,7 @@ from basetrainer.utils import log
 
 
 class KLDivLoss(nn.Module):
-    """Norm Loss(criterion)相对熵 """
+    
 
     def __init__(self):
         """
@@ -43,7 +37,7 @@ def kl_loss(inputs, labels):
 class ComposeLoss(object):
     def __init__(self, criterions: Dict[str, Callable], weights: Dict[str, float] = None):
         """
-        联合LOSS函数
+        
         :param criterions: Dict[str, Callable], Loss function
         :param  weights: Dict[str, float]
         """
@@ -68,17 +62,7 @@ def build_criterion(loss_type: str or List[str] or Dict[str, float],
                     num_classes=None,
                     class_weight=None,
                     device="cuda:0"):
-    """
-    使用nn.BCELoss需要在该层前面加上Sigmoid函数
-    使用nn.CrossEntropyLoss会自动加上Softmax层,所以最后一层不需要加上Softmax()
-    :param loss_type: loss_type={loss_name: loss_weigth}
-                      FocalLoss,CrossEntropyLoss,LabelSmooth
-    :param num_classes:
-    :param class_weight: 类别loss权重， a manual rescaling weight given to each class.
-                         If given, has to be a Tensor of size `Class`
-    :param ignore_index: 忽略label=ignore_index的值
-    :return:
-    """
+    
     logger = log.get_logger()
     if isinstance(class_weight, np.ndarray):
         class_weight = torch.from_numpy(class_weight.astype(np.float32)).to(device)
@@ -100,15 +84,7 @@ def build_criterion(loss_type: str or List[str] or Dict[str, float],
 
 
 def get_criterion(loss_type: str, num_classes=None, class_weight=None, ignore_index=255, device="cuda:0"):
-    """
-    使用nn.BCELoss需要在该层前面加上Sigmoid函数
-    使用nn.CrossEntropyLoss会自动加上Softmax层,所以最后一层不需要加上Softmax()
-    :param loss_type: FocalLoss,CrossEntropyLoss,LabelSmooth
-    :param num_classes:
-    :param loss_weights: loss权重， a manual rescaling weight given to each class.
-                         If given, has to be a Tensor of size `Class`
-    :return:
-    """
+    
     if isinstance(class_weight, np.ndarray):
         class_weight = torch.from_numpy(class_weight.astype(np.float32)).to(device)
     if loss_type.lower() == "FocalLoss".lower():
@@ -120,14 +96,14 @@ def get_criterion(loss_type: str, num_classes=None, class_weight=None, ignore_in
     elif loss_type.lower() == "LabelSmooth".lower() or loss_type.lower() == "LabelSmoothing".lower():
         criterion = LabelSmooth(num_classes, device=device)
         # loss = LabelSmoothing()
-        # loss = LabelSmoothingCrossEntropy() # 分类作用不大
+        # loss = LabelSmoothingCrossEntropy() 
     elif loss_type.lower() == "BCELoss".lower():
-        # 用于二分类和多标签分类，一般前面需要加Sigmoid，或者直接使用BCEWithLogitsLoss
+        
         criterion = nn.BCELoss(reduction='mean')
         criterions = {"BCELoss": criterion}
         weights = {"BCELoss": 1.0}
     elif loss_type.lower() == "BCELogit".lower():
-        # 用于二分类和多标签分类
+       
         # BCEWithLogitsLoss = Sigmoid + BCELoss
         criterion = nn.BCEWithLogitsLoss(reduction='mean')
         criterions = {"BCELogit": criterion}
@@ -148,7 +124,7 @@ def get_criterion(loss_type: str, num_classes=None, class_weight=None, ignore_in
 
 if __name__ == "__main__":
     # inputs = torch.randn(4, 3)
-    # target = torch.tensor([0, 1, 1, 2])  # 必须为Long类型，是类别的序号
+    # target = torch.tensor([0, 1, 1, 2])  
     inputs = np.array([[-0.4089, -1.2471, 0.5907],
                        [-0.4897, -0.8267, -0.7349],
                        [0.5241, -0.1246, -0.4751]])
