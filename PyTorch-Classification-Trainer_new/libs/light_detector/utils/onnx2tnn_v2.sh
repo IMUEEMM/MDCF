@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 配置docker
+
 #docker run --rm --volume=$(pwd):/opt/TNN/tools/onnx2tnn/onnx-converter/workspace  -it tnn-convert:latest  /bin/bash
 #cd /opt/TNN/tools/onnx2tnn/onnx-converter
 #bash workspace/utils/convert_tools/onnx2tnn.sh
 
-# 配置模型路径
+
 model_name="model_model_mobilenet_v2_193_0.9415"
 onnx_path="workspace/"$model_name".onnx"
 sim_onnx_path="workspace/"$model_name"_sim.onnx"
@@ -14,7 +14,7 @@ tnn_model="workspace/"
 # https://github.com/daquexian/onnx-simplifier
 # pip3 install onnx-simplifier
 # pip install --upgrade onnx
-# python -m onnxsim path/to/src.onnx path/to/src_sim.onnx 0(不做check) --input-shape 1,112,112,3
+# python -m onnxsim path/to/src.onnx path/to/src_sim.onnx 0 --input-shape 1,112,112,3
 python3 -m onnxsim  \
     $onnx_path \
     $sim_onnx_path \
@@ -42,18 +42,18 @@ python3 onnx2tnn.py \
     -half=1 \
     -o $tnn_model \
 #####################################################
-#参数说明：
+#Parameter Description:
 #-version
-#模型版本号，便于后续算法进行跟踪
+#Model version number, for easy tracking in subsequent algorithms
 #-optimize
-#1（默认，开启）: 用于对模型进行无损融合优化，，如BN+Scale等f融合进Conv层；
-#0 ：如果融合报错可以尝试设为此值
+#1 (default, enabled): Used for lossless fusion optimization of the model, such as BN+Scale, f fusion into the Conv layer;
+#0: If fusion errors occur, try setting this value.
 #-half
-#1: 转为FP16模型存储，减小模型大小。
-#0（默认，不开启）: 按照FP32模型存储。
-#Note: 实际计算是否用FP16看各个平台特性决定，移动端GPU目前仅支持FP16运算
+#1: Convert to FP16 model storage to reduce model size.
+#0 (default, disabled): Store as an FP32 model.
+#Note: Whether to use FP16 for actual computation depends on the characteristics of each platform. Mobile GPUs currently only support FP16 operations.
 #-o
-#output_dir : 指定 TNN 模型的存放的文件夹路径，该文件夹必须存在
+#output_dir: Specifies the folder path for storing the TNN model. This folder must exist.
 #-input_shape
-#模型输入的 shape，用于模型动态 batch 的情况
+#The shape of the model input, used for dynamic batching of the model.
 #####################################################
