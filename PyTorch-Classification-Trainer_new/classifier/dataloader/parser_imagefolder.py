@@ -1,10 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Author : Pan
-# @Date   : 2019-9-20 13:18:34
-# --------------------------------------------------------
-"""
+
 
 import os
 import math
@@ -25,20 +20,13 @@ class ImageFolderDataset(Dataset):
 
     def __init__(self, files, class_name=None, transform=None,
                  resample=False, use_rgb=True, shuffle=True, disp=False):
-        """
-        :param files: 图片数据根路径
-        :param transform: torch transform
-        :param resample: 是否使用重采样
-        :param shuffle:
-        :param disp:
-        """
+        
         self.resample = resample
         self.use_rgb = use_rgb
         self.class_name, self.class_dict = self.parser_classes(class_name)
-        # 人脸识别中，多数据集合并训练only_id=False,格式：id/sub_dir
-        # 其他情况，如果多个数据集的label文件是同一个类别，则only_id=True
+        
         self.class_dict, self.item_list = self.parser_annotation(files, self.class_dict, shuffle, only_id=True)
-        # 计算当前每个类别的分布
+      
         self.class_count = self.count_class_nums(self.item_list)
         self.classes = list(self.class_count.keys())
         self.num_classes = max(self.classes) + 1
@@ -136,15 +124,7 @@ class ImageFolderDataset(Dataset):
         return image_lists, image_labels
 
     def parser_annotation(self, paths, class_dict=None, shuffle=True, only_id=True):
-        """
-        get image list and classes
-        :param paths:
-        :param shuffle:
-        :param only_id: <bool>labels(classes)的名称格式,避免多个数据集的相同的ID
-                        False:  label = "parent_dir/sub_dir",
-                        True:   label = "sub_dir"
-        :return:
-        """
+       
         image_lists, image_labels = self.get_data_labels(paths=paths, only_id=only_id)
         if isinstance(class_dict, dict):
             class_dict = class_dict
@@ -182,24 +162,15 @@ class ImageFolderDataset(Dataset):
 
     @staticmethod
     def read_image(path, use_rgb=True):
-        """
-        读取图片的函数
-        :param path:
-        :param use_rgb:
-        :return:
-        """
+        
         image = cv2.imread(path, cv2.IMREAD_COLOR)
         # image = cv2.imread(path,cv2.IMREAD_IGNORE_ORIENTATION|cv2.IMREAD_UNCHANGED)
         if use_rgb and isinstance(image, np.ndarray):
-            image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)  # 将BGR转为RGB
+            image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)  
         return image
 
     def data_preproccess(self, image):
-        """
-        数据预处理
-        :param data:
-        :return:
-        """
+      
         image = self.transform(image)
         return image
 
@@ -240,8 +211,8 @@ if __name__ == '__main__':
     for epoch in range(epochs):
         for batch_image, batch_label in iter(dataloader):
             image = batch_image[0, :]
-            # image = image.numpy()  #
+            # image = image.numpy()  
             image = np.array(image, dtype=np.float32)
-            image = image.transpose(1, 2, 0)  # 通道由[c,h,w]->[h,w,c]
+            image = image.transpose(1, 2, 0)  
             print("batch_image.shape:{},batch_label:{}".format(batch_image.shape, batch_label))
             image_utils.cv_show_image("image", image, use_rgb=True)
