@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: torch-Face-Recognize-Pipeline
-# @Author : Pan
-# @Date   : 2019-9-20 13:18:34
-# --------------------------------------------------------
-"""
+
 
 import numpy as np
 import torch
@@ -32,9 +26,7 @@ class FocalLoss(nn.Module):
 
 
 class BCEFocalLoss(torch.nn.Module):
-    """
-    二分类的Focalloss alpha 固定
-    """
+   
 
     def __init__(self, gamma=2, alpha=0.25, reduction='elementwise_mean'):
         """
