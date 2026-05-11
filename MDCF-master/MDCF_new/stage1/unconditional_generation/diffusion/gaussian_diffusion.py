@@ -113,9 +113,7 @@ class GaussianDiffusion:
     :param rescale_timesteps: if True, pass floating point timesteps into the
                               model so that they are always scaled like in the
                               original paper (0 to 1000).
-    这个初始化函数接受五个参数：betas (扩散过程中的噪声步长数组)、
-    model_mean_type (模型均值类型)、model_var_type (模型方差类型)、
-    loss_type (损失类型)和rescale_timesteps (是否重新缩放时间步)。
+    
     """
 
     def __init__(
@@ -127,48 +125,43 @@ class GaussianDiffusion:
         loss_type,
         rescale_timesteps=False,
     ):
-         #这些参数存储在实例变量中，供模型其他部分使用。
+         
         self.model_mean_type = model_mean_type
         self.model_var_type = model_var_type
         self.loss_type = loss_type
         self.rescale_timesteps = rescale_timesteps
 
         # Use float64 for accuracy.
-        #betas 被转换为浮点数组，并确保是 1 维，且所有值在 0 和 1 之间。betas 控制扩散过程中的噪声程度
+       
         betas = np.array(betas, dtype=np.float64)
         self.betas = betas
         assert len(betas.shape) == 1, "betas must be 1-D"
         assert (betas > 0).all() and (betas <= 1).all()
-        #num_timesteps 表示扩散过程中的总时间步数，等于 betas 的长度。
+      
         self.num_timesteps = int(betas.shape[0])
-        #计算 alphas（每一步的保持率，等于 1 减去噪声量 betas）。
-         #alphas_cumprod 是 alphas 的累积乘积，用于计算各时间步的状态。
-         #alphas_cumprod_prev 和 alphas_cumprod_next 分别是当前步之前和之后的累积乘积，用于计算后验分布等内容。
+      
         alphas = 1.0 - betas
         self.alphas_cumprod = np.cumprod(alphas, axis=0)
         self.alphas_cumprod_prev = np.append(1.0, self.alphas_cumprod[:-1])
         self.alphas_cumprod_next = np.append(self.alphas_cumprod[1:], 0.0)
         assert self.alphas_cumprod_prev.shape == (self.num_timesteps,)
 
-        # calculations for diffusion q(x_t | x_{t-1}) and others
-         #这些变量用于扩散过程中的重要计算，包括平方根、对数、倒数及倒数减一的平方根等，后续生成噪声版本的 x_t 时会使用到。
+     
         self.sqrt_alphas_cumprod = np.sqrt(self.alphas_cumprod)
         self.sqrt_one_minus_alphas_cumprod = np.sqrt(1.0 - self.alphas_cumprod)
         self.log_one_minus_alphas_cumprod = np.log(1.0 - self.alphas_cumprod)
         self.sqrt_recip_alphas_cumprod = np.sqrt(1.0 / self.alphas_cumprod)
         self.sqrt_recipm1_alphas_cumprod = np.sqrt(1.0 / self.alphas_cumprod - 1)
 
-        # calculations for posterior q(x_{t-1} | x_t, x_0)后验分布的计算
-         #表示后验方差，用于计算扩散过程中每一步的噪声。
+       
         self.posterior_variance = (
             betas * (1.0 - self.alphas_cumprod_prev) / (1.0 - self.alphas_cumprod)
         )
-        # log calculation clipped because the posterior variance is 0 at the
-        # beginning of the diffusion chain.是后验方差的对数形式，前面的零值被裁剪，以确保对数计算合法。
+       
         self.posterior_log_variance_clipped = np.log(
             np.append(self.posterior_variance[1], self.posterior_variance[1:])
         )
-        # 是后验均值的两个系数，帮助计算扩散过程中的后验分布的均值
+       
         self.posterior_mean_coef1 = (
             betas * np.sqrt(self.alphas_cumprod_prev) / (1.0 - self.alphas_cumprod)
         )
@@ -177,7 +170,7 @@ class GaussianDiffusion:
             * np.sqrt(alphas)
             / (1.0 - self.alphas_cumprod)
         )
-    #计算给定 x_0 的条件分布
+  
     def q_mean_variance(self, x_start, t):
         """
         Get the distribution q(x_t | x_0).
@@ -194,7 +187,7 @@ class GaussianDiffusion:
             self.log_one_minus_alphas_cumprod, t, x_start.shape
         )
         return mean, variance, log_variance
-    #在 t 步扩散后对数据进行噪声添加，生成 𝑞(𝑥𝑡∣𝑥0)的样本。
+    
     def q_sample(self, x_start, t, noise=None):
         """
         Diffuse the data for a given number of diffusion steps.
@@ -214,7 +207,7 @@ class GaussianDiffusion:
             + _extract_into_tensor(self.sqrt_one_minus_alphas_cumprod, t, x_start.shape)
             * noise
         )
-    #该函数计算扩散后验分布 q(x t−1∣xt,x0) 的均值和方差。
+    
     def q_posterior_mean_variance(self, x_start, x_t, t):
         """
         Compute the mean and variance of the diffusion posterior:
@@ -223,12 +216,12 @@ class GaussianDiffusion:
 
         """
         assert x_start.shape == x_t.shape
-        #后验均值
+      
         posterior_mean = (
             _extract_into_tensor(self.posterior_mean_coef1, t, x_t.shape) * x_start
             + _extract_into_tensor(self.posterior_mean_coef2, t, x_t.shape) * x_t
         )
-        #表示后验方差
+      
         posterior_variance = _extract_into_tensor(self.posterior_variance, t, x_t.shape)
         posterior_log_variance_clipped = _extract_into_tensor(
             self.posterior_log_variance_clipped, t, x_t.shape
@@ -240,7 +233,7 @@ class GaussianDiffusion:
             == x_start.shape[0]
         )
         return posterior_mean, posterior_variance, posterior_log_variance_clipped
-    #算模型在给定时间步 t 的预测p(x t−1∣x t) 以及对初始数据
+   
     def p_mean_variance(
         self, model, x, t, clip_denoised=True, denoised_fn=None, model_kwargs=None
     ):
@@ -270,7 +263,7 @@ class GaussianDiffusion:
         B, C = x.shape[:2]
         assert t.shape == (B,)
         model_output = model(x, self._scale_timesteps(t), **model_kwargs)
-       #据模型方差类型，决定方差的计算方式。如果是 LEARNED 或 LEARNED_RANGE 类型，则进一步处理 model_var_values。
+      
         if self.model_var_type in [ModelVarType.LEARNED, ModelVarType.LEARNED_RANGE]:
             assert model_output.shape == (B, C * 2, *x.shape[2:])
             model_output, model_var_values = th.split(model_output, C, dim=1)
@@ -301,14 +294,13 @@ class GaussianDiffusion:
             }[self.model_var_type]
             model_variance = _extract_into_tensor(model_variance, t, x.shape)
             model_log_variance = _extract_into_tensor(model_log_variance, t, x.shape)
-       #这个辅助函数用于处理对 x_start 的预测，包括去噪和裁剪
+      
         def process_xstart(x):
             if denoised_fn is not None:
                 x = denoised_fn(x)
             if clip_denoised:
                 return x.clamp(-1, 1)
             return x
-        #根据 model_mean_type 判断是否使用 x_{t-1} 或 x_start 的预测来计算均值。
 
         if self.model_mean_type == ModelMeanType.PREVIOUS_X:
             # _predict_xstart_from_xprev 是从 x_{t-1} 中反推 x_start。
@@ -321,7 +313,7 @@ class GaussianDiffusion:
             if self.model_mean_type == ModelMeanType.START_X:
                 pred_xstart = process_xstart(model_output)
             else:
-                #使用噪声项 eps 预测 x_start。
+           
                 pred_xstart = process_xstart(
                     self._predict_xstart_from_eps(x_t=x, t=t, eps=model_output)
                 )
@@ -341,14 +333,14 @@ class GaussianDiffusion:
             "pred_xstart": pred_xstart,
         }
 
-    # 使用噪声项 eps 预测 x_start。
+
     def _predict_xstart_from_eps(self, x_t, t, eps):
         assert x_t.shape == eps.shape
         return (
             _extract_into_tensor(self.sqrt_recip_alphas_cumprod, t, x_t.shape) * x_t
             - _extract_into_tensor(self.sqrt_recipm1_alphas_cumprod, t, x_t.shape) * eps
         )
-  #通过 x_{t-1} 反推 x_start。
+
     def _predict_xstart_from_xprev(self, x_t, t, xprev):
         assert x_t.shape == xprev.shape
         return (  # (xprev - coef2*x_t) / coef1
@@ -369,7 +361,7 @@ class GaussianDiffusion:
         if self.rescale_timesteps:
             return t.float() * (1000.0 / self.num_timesteps)
         return t
-   #基于条件函数 cond_fn 调整均值，使模型满足特定的条件。
+
     def condition_mean(self, cond_fn, p_mean_var, x, t, model_kwargs=None):
         """
         Compute the mean for the previous step, given a function cond_fn that
@@ -384,7 +376,7 @@ class GaussianDiffusion:
             p_mean_var["mean"].float() + p_mean_var["variance"] * gradient.float()
         )
         return new_mean
-   #通过条件得分的方式来调整模型预测结果，使得模型的得分函数包含条件
+ 
     def condition_score(self, cond_fn, p_mean_var, x, t, model_kwargs=None):
         """
         Compute what the p_mean_variance output would have been, should the
@@ -588,9 +580,9 @@ class GaussianDiffusion:
 
         # Usually our model outputs epsilon, but we re-derive it
         # in case we used x_start or x_prev prediction.
-        #重新计算噪声项eps。即使模型通常直接输出eps，在x_start或x_prev预测的情况下，这一步重新推导eps是有必要的。
+        
         eps = self._predict_eps_from_xstart(x, t, out["pred_xstart"])
-        #!!!!!!!!计算 sigma，它由 eta 控制，表示采样的随机性。如果 eta=0，则 sigma=0，从而避免了采样中的噪声，生成确定性样本。
+      
         alpha_bar = _extract_into_tensor(self.alphas_cumprod, t, x.shape)
         alpha_bar_prev = _extract_into_tensor(self.alphas_cumprod_prev, t, x.shape)
         sigma = (
@@ -598,28 +590,20 @@ class GaussianDiffusion:
             * th.sqrt((1 - alpha_bar_prev) / (1 - alpha_bar))
             * th.sqrt(1 - alpha_bar / alpha_bar_prev)
         )
-        # Equation 12.
-        #计算 mean_pred，这是时间步 t-1 的均值预测。pred_xstart 和 eps 结合用于生成下一个时间步的均值。
+        
         noise = th.randn_like(x)
         mean_pred = (
             out["pred_xstart"] * th.sqrt(alpha_bar_prev)
             + th.sqrt(1 - alpha_bar_prev - sigma ** 2) * eps
         )
-        #若 t=0，则不加噪声；否则，使用 sigma * noise 来添加噪声。
+       
         nonzero_mask = (
             (t != 0).float().view(-1, *([1] * (len(x.shape) - 1)))
         )  # no noise when t == 0
         sample = mean_pred + nonzero_mask * sigma * noise
         return {"sample": sample, "pred_xstart": out["pred_xstart"]}
 
-    # 功能：通过DDIM反向采样生成时间步t + 1 的数据 𝑥t+1，这是采样过程的逆向步骤。
-    # ddim_sample
-    # 类似，但此处
-    # eta
-    # 必须为
-    # 0，因为
-    # DDIM
-    # 反向采样只适用于确定性路径。
+   
     def ddim_reverse_sample(
         self,
         model,
@@ -669,7 +653,7 @@ class GaussianDiffusion:
         model_kwargs=None,
         device=None,
         progress=False,
-        eta=0.0,#eta 控制噪声量。若 eta=0，则采样为确定性过程；若 eta>0，则添加随机噪声，使采样具有随机性。
+        eta=0.0,
     ):
         """
         Generate samples from the model using DDIM.
