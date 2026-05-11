@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: torch-Face-Recognize-Pipeline
-# @Author : Pan
-# @Date   : 2019-9-20 13:18:34
-# --------------------------------------------------------
-"""
+
 import os
 import datetime
 import logging
@@ -131,14 +125,7 @@ class FileHandler(TimedRotatingFileHandler):
 
 
 def set_logger(name="LOG", level="debug", logfile=None, format=False):
-    """
-    logger = set_logging(name="LOG", level="debug", logfile="log.txt", format=False)
-    url:https://cuiqingcai.com/6080.html
-    level级别：debug>info>warning>error>critical
-    :param level: 设置log输出级别[debug,info,warning,critical,fatal]
-    :param logfile: log保存路径，如果为None，则在控制台打印log
-    :return:
-    """
+    
     # logger = logging.getLogger(name)
     logger = CustomLogger(name, level=level)
     if logfile and os.path.exists(logfile):
@@ -174,20 +161,13 @@ def get_logger(name="LOG"):
 
 
 def RUN_TIME(deta_time):
-    '''
-    计算时间差，返回毫秒,deta_time.seconds获得秒数=1000ms，deta_time.microseconds获得微妙数=1/1000ms
-    :param deta_time: ms
-    :return:
-    '''
+   
     time_ = deta_time.seconds * 1000 + deta_time.microseconds / 1000.0
     return time_
 
 
 def TIME():
-    '''
-    获得当前时间
-    :return:
-    '''
+    
     return datetime.datetime.now()
 
 
@@ -210,15 +190,7 @@ def run_time_decorator(title=""):
 
 @profile(precision=4)
 def memory_test():
-    """
-    1.先导入：
-    > from memory_profiler import profile
-    2.函数前加装饰器：
-    > @profile(precision=4,stream=open('memory_profiler.log','w+'))
-　　　参数含义：precision:精确到小数点后几位
-　　　stream:此模块分析结果保存到 'memory_profiler.log' 日志文件。如果没有此参数，分析结果会在控制台输出
-    :return:
-    """
+    
     c = 0
     for item in range(10):
         c += 1
