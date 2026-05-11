@@ -12,14 +12,7 @@ from basetrainer.utils import torch_tools
 
 
 def build_net(model_file, net_type, input_size, num_classes, width_mult=1.0):
-    """
-    :param model_file: 模型文件
-    :param net_type: 模型名称
-    :param input_size: 模型输入大小
-    :param num_classes: 类别数
-    :param width_mult:
-    :return:
-    """
+   
     model = get_models(net_type, input_size, num_classes, width_mult=width_mult, is_train=False, pretrained=False)
     state_dict = torch_tools.load_state_dict(model_file)
     model.load_state_dict(state_dict)
