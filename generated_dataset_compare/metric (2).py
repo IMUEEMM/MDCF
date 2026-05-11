@@ -26,19 +26,19 @@ try:
     plt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'SimHei', 'WenQuanYi Micro Hei', 'PingFang SC', 'sans-serif']
     plt.rcParams['axes.unicode_minus'] = False
 except Exception as e:
-    print(f"设置中文字体时出错: {e}. 图表中的中文可能无法正常显示。")
+    print(f"Error occurred while setting Chinese font: {e}. Chinese characters in the charts may not display correctly.")
 
 # --- Memory monitoring function ---
 def get_memory_usage():
-    """获取当前内存使用情况"""
+    """Get current memory usage"""
     process = psutil.Process(os.getpid())
     memory_info = process.memory_info()
     return memory_info.rss / 1024 / 1024  # Convert to MB
 
 def print_memory_usage(stage=""):
-    """打印当前内存使用情况"""
+    """Print current memory usage"""
     memory_mb = get_memory_usage()
-    print(f"内存使用 {stage}: {memory_mb:.1f} MB")
+    print(f"memory usage {stage}: {memory_mb:.1f} MB")
 
 # --- Helper function for JSON serialization ---
 def make_serializable(obj):
@@ -54,14 +54,14 @@ def make_serializable(obj):
     try: return str(obj)
     except Exception: return None
 
-# --- 采样策略函数 ---
+# --- Sampling strategy function ---
 def sample_identities_and_images(dataset_path, max_identities=1000, max_images_per_identity=10):
     """
-    采样策略：从大型数据集中采样部分身份和图片
+    Sampling strategy: Sample partial identities and images from a large dataset
     Args:
-        dataset_path: 数据集路径
-        max_identities: 最大采样身份数量
-        max_images_per_identity: 每个身份最大采样图片数量
+        dataset_path: Dataset path
+        max_identities: Maximum number of identities sampled
+        max_images_per_identity: Maximum number of images sampled per identity
     Returns:
         sampled_data: {identity_id: [image_paths]}
     """
@@ -69,20 +69,20 @@ def sample_identities_and_images(dataset_path, max_identities=1000, max_images_p
         all_identities = sorted([pid for pid in os.listdir(dataset_path) 
                                if os.path.isdir(os.path.join(dataset_path, pid))])
     except FileNotFoundError:
-        print(f"错误: 找不到数据集路径 {dataset_path}")
+        print(f"Error: Dataset path not found {dataset_path}")
         return {}
     
     if not all_identities:
-        print(f"警告: 目录 {dataset_path} 为空")
+        print(f"Warning: The directory {dataset_path} is empty")
         return {}
     
-    # 随机采样身份
+    # randomly sampled identities
     if len(all_identities) > max_identities:
         sampled_identities = random.sample(all_identities, max_identities)
-        print(f"从 {len(all_identities)} 个身份中采样了 {max_identities} 个")
+        print(f"{max_identities} were sampled from {len(all_identities)} identities.")
     else:
         sampled_identities = all_identities
-        print(f"使用全部 {len(all_identities)} 个身份")
+        print(f"Use all {len(all_identities)} identities")
     
     sampled_data = {}
     total_images = 0
@@ -96,7 +96,7 @@ def sample_identities_and_images(dataset_path, max_identities=1000, max_images_p
             continue
             
         if img_files:
-            # 随机采样该身份的图片
+            # Randomly sample images of this identity
             if len(img_files) > max_images_per_identity:
                 sampled_images = random.sample(img_files, max_images_per_identity)
             else:
@@ -105,21 +105,21 @@ def sample_identities_and_images(dataset_path, max_identities=1000, max_images_p
             sampled_data[identity_id] = [os.path.join(identity_dir, img) for img in sampled_images]
             total_images += len(sampled_images)
     
-    print(f"总计采样: {len(sampled_data)} 个身份, {total_images} 张图片")
+    print(f"Total samples: {len(sampled_data)} identities, {total_images} images")
     return sampled_data
 
-# --- 批量处理人脸嵌入 ---
+# --- Batch processing of face embedding ---
 def extract_face_embeddings_batch(sampled_data, batch_size=32):
     """
-    批量提取人脸嵌入，优化内存使用
+    Batch extraction of face embeddings, optimized memory usage
     """
     all_embeddings = []
     all_labels = []
     identity_embeddings = defaultdict(list)
     
-    print("开始批量提取人脸嵌入...")
+    print("Start batch extraction of face embeddings...")
     
-    # 准备所有图片路径和标签
+    # Prepare all image paths and tags
     all_image_paths = []
     all_image_labels = []
     
@@ -128,14 +128,14 @@ def extract_face_embeddings_batch(sampled_data, batch_size=32):
             all_image_paths.append(img_path)
             all_image_labels.append(identity_id)
     
-    print(f"准备处理 {len(all_image_paths)} 张图片")
+    print(f"Prepare to process {len(all_image_paths)} images")
     
-    # 批量处理
+    # Batch processing
     successful_extractions = 0
     failed_extractions = 0
     
     for i in tqdm(range(0, len(all_image_paths), batch_size), 
-                  desc="提取人脸嵌入", ncols=100):
+                  desc="Extracting face embeddings", ncols=100):
         batch_paths = all_image_paths[i:i+batch_size]
         batch_labels = all_image_labels[i:i+batch_size]
         
@@ -157,60 +157,60 @@ def extract_face_embeddings_batch(sampled_data, batch_size=32):
                 failed_extractions += 1
                 continue
         
-        # 每处理一定数量的batch就清理一次内存
+        # Memory is cleaned up after a certain number of batches are processed
         if i % (batch_size * 10) == 0:
             gc.collect()
     
-    print(f"嵌入提取完成: 成功 {successful_extractions}, 失败 {failed_extractions}")
+    print(f"Embedding extraction complete: Success {successful_extractions}, Failure {failed_extractions}")
     
     return np.array(all_embeddings), np.array(all_labels), dict(identity_embeddings)
 
-# --- 分析大型人脸数据集 ---
+# --- Analyzing large face datasets ---
 def analyze_large_face_dataset(dataset_path, dataset_name, 
                               max_identities=1000, max_images_per_identity=10,
                               sample_size_for_analysis=5000):
     """
-    分析大型人脸数据集质量
+    Analyzing the quality of large face datasets
     """
     print(f"\n{'='*60}")
-    print(f"开始分析数据集: {dataset_name}")
-    print(f"数据集路径: {dataset_path}")
+    print(f"Start analyzing the data set: {dataset_name}")
+    print(f"Dataset path: {dataset_path}")
     print(f"{'='*60}")
     
-    print_memory_usage("开始前")
+    print_memory_usage("Before starting")
     
-    # 1. 采样数据
-    print("\n--- 第1步: 数据采样 ---")
+    # 1. sampled data
+    print("\n--- Step 1: Data Sampling ---")
     sampled_data = sample_identities_and_images(
         dataset_path, max_identities, max_images_per_identity
     )
     
     if not sampled_data:
-        print("数据采样失败，跳过此数据集")
+        print("Data sampling failed, skip this dataset")
         return None
     
-    # 2. 提取嵌入
-    print("\n--- 第2步: 提取人脸嵌入 ---")
+    # 2. Extract embedding
+    print("\n--- Step 2: Extract face embedding ---")
     all_embeddings, all_labels, identity_embeddings = extract_face_embeddings_batch(sampled_data)
     
     if len(all_embeddings) == 0:
-        print("未成功提取任何人脸嵌入，跳过此数据集")
+        print("No face embeddings were successfully extracted; skip this dataset.")
         return None
     
-    print_memory_usage("嵌入提取后")
+    print_memory_usage("After embedding extraction")
     
-    # 3. 计算质量指标
-    print("\n--- 第3步: 计算质量指标 ---")
+    # 3. Calculate quality metrics
+    print("\n--- Step 3: Calculate quality indicators ---")
     results = calculate_quality_metrics(all_embeddings, all_labels, identity_embeddings, 
                                       sample_size_for_analysis)
     
-    print_memory_usage("指标计算后")
+    print_memory_usage("After the indicator is calculated")
     
-    # 4. 生成可视化
-    print("\n--- 第4步: 生成可视化 ---")
+    # 4. Generate visualization
+    print("\n--- Step 4: Generate visualization ---")
     embeddings_2d = None
     if len(all_embeddings) > 1:
-        # 为可视化进一步采样
+        # Further sampling for visualization
         viz_sample_size = min(2000, len(all_embeddings))
         if len(all_embeddings) > viz_sample_size:
             indices = np.random.choice(len(all_embeddings), viz_sample_size, replace=False)
@@ -222,9 +222,9 @@ def analyze_large_face_dataset(dataset_path, dataset_name,
             
         embeddings_2d = perform_pca_reduction(viz_embeddings)
     
-    print_memory_usage("可视化准备后")
+    print_memory_usage("After visualization preparation")
     
-    # 清理内存
+    # Clean memory
     gc.collect()
     
     return {
@@ -238,19 +238,19 @@ def analyze_large_face_dataset(dataset_path, dataset_name,
         }
     }
 
-# --- 计算质量指标 ---
+# --- Calculate quality metrics ---
 def calculate_quality_metrics(embeddings, labels, identity_embeddings, sample_size=5000):
-    """计算数据集质量指标"""
+    """Calculate dataset quality metrics"""
     results = {}
     
-    # 基本统计
+    # basic statistics
     num_identities = len(np.unique(labels))
     num_images = len(embeddings)
     
-    print(f"计算指标: {num_identities} 个身份, {num_images} 张图片")
+    print(f"Calculated metrics: {num_identities} identities, {num_images} images")
     
-    # 1. 类内相似性 (Intra-class similarity)
-    print("计算类内相似性...")
+    # 1. Intra-class similarity
+    print("Calculate intra-class similarity...")
     intra_center_similarities = []
     intra_pair_similarities = []
     
@@ -259,22 +259,22 @@ def calculate_quality_metrics(embeddings, labels, identity_embeddings, sample_si
             identity_embs = np.array(identity_embs)
             center = np.mean(identity_embs, axis=0)
             
-            # 到中心的相似性
+            # Similarity to the center
             sims_to_center = cosine_similarity(identity_embs, [center]).flatten()
             intra_center_similarities.append(np.mean(sims_to_center))
             
-            # 对间相似性
+            # Pair similarity
             if len(identity_embs) > 1:
                 pair_sims = cosine_similarity(identity_embs)
                 triu_indices = np.triu_indices(len(identity_embs), k=1)
                 if len(triu_indices[0]) > 0:
                     intra_pair_similarities.append(np.mean(pair_sims[triu_indices]))
     
-    results['类内中心相似性'] = np.mean(intra_center_similarities) if intra_center_similarities else np.nan
-    results['类内对相似性'] = np.mean(intra_pair_similarities) if intra_pair_similarities else np.nan
+    results['Intra-class central similarity'] = np.mean(intra_center_similarities) if intra_center_similarities else np.nan
+    results['Intra-class similarity'] = np.mean(intra_pair_similarities) if intra_pair_similarities else np.nan
     
-    # 2. 类间区分度 (Inter-class discrimination)
-    print("计算类间区分度...")
+    # 2. Inter-class discrimination
+    print("Calculate inter-class discrimination...")
     if num_identities > 1:
         identity_centers = []
         valid_identities = []
@@ -291,28 +291,28 @@ def calculate_quality_metrics(embeddings, labels, identity_embeddings, sample_si
             triu_indices = np.triu_indices(len(identity_centers), k=1)
             if len(triu_indices[0]) > 0:
                 inter_distances = 1.0 - inter_similarities[triu_indices]
-                results['类间区分度'] = np.mean(inter_distances)
+                results['Inter-class discrimination'] = np.mean(inter_distances)
             else:
-                results['类间区分度'] = np.nan
+                results['Inter-class discrimination'] = np.nan
         else:
-            results['类间区分度'] = np.nan
+            results['Inter-class discrimination'] = np.nan
     else:
-        results['类间区分度'] = np.nan
+        results['Inter-class discrimination'] = np.nan
     
-    # 3. 整体多样性 (Overall diversity)
-    print("计算整体多样性...")
+    # 3. Overall diversity
+    print("Calculate overall diversity...")
     if len(embeddings) > 0:
         overall_center = np.mean(embeddings, axis=0)
         sims_to_overall = cosine_similarity(embeddings, [overall_center]).flatten()
         overall_distances = 1.0 - sims_to_overall
-        results['整体多样性'] = np.mean(overall_distances)
+        results['Overall diversity'] = np.mean(overall_distances)
     else:
-        results['整体多样性'] = np.nan
+        results['Overall diversity'] = np.nan
     
-    # 4. 轮廓系数 (Silhouette score)
-    print("计算轮廓系数...")
+    # 4. Silhouette score
+    print("Calculate silhouette score...")
     if len(embeddings) > 1 and num_identities > 1:
-        # 为了计算效率，可能需要采样
+        # For computational efficiency, sampling may be necessary.
         if len(embeddings) > sample_size:
             indices = np.random.choice(len(embeddings), sample_size, replace=False)
             sample_embeddings = embeddings[indices]
@@ -323,17 +323,17 @@ def calculate_quality_metrics(embeddings, labels, identity_embeddings, sample_si
         
         try:
             silhouette = silhouette_score(sample_embeddings, sample_labels, metric='cosine')
-            results['轮廓系数'] = silhouette
+            results['Silhouette score'] = silhouette
         except:
-            results['轮廓系数'] = np.nan
+            results['Silhouette score'] = np.nan
     else:
-        results['轮廓系数'] = np.nan
+        results['Silhouette score'] = np.nan
     
-    # 5. PCA解释方差比
-    print("计算PCA解释方差比...")
+    # 5. PCA explains variance ratio
+    print("Calculate the PCA explained variance ratio...")
     if len(embeddings) > 1:
         try:
-            # 为了计算效率，采样
+            # For computational efficiency, sampling
             if len(embeddings) > sample_size:
                 indices = np.random.choice(len(embeddings), sample_size, replace=False)
                 sample_embeddings = embeddings[indices]
@@ -347,19 +347,19 @@ def calculate_quality_metrics(embeddings, labels, identity_embeddings, sample_si
                 explained_variance = pca.explained_variance_ratio_
                 if len(explained_variance) < 2:
                     explained_variance = np.append(explained_variance, np.nan)
-                results['PCA解释方差比'] = explained_variance[:2]
+                results['PCA explains variance ratio'] = explained_variance[:2]
             else:
-                results['PCA解释方差比'] = [np.nan, np.nan]
+                results['PCA explains variance ratio'] = [np.nan, np.nan]
         except:
-            results['PCA解释方差比'] = [np.nan, np.nan]
+            results['PCA explains variance ratio'] = [np.nan, np.nan]
     else:
-        results['PCA解释方差比'] = [np.nan, np.nan]
+        results['PCA explains variance ratio'] = [np.nan, np.nan]
     
     return results
 
-# --- PCA降维 ---
+# --- PCA dimensionality reduction ---
 def perform_pca_reduction(embeddings, n_components=2):
-    """执行PCA降维"""
+    """Perform PCA dimensionality reduction"""
     try:
         if len(embeddings) > 1:
             n_components = min(n_components, len(embeddings), embeddings.shape[1])
@@ -371,21 +371,21 @@ def perform_pca_reduction(embeddings, n_components=2):
         pass
     return np.zeros((len(embeddings), 2))
 
-# --- 绘制多数据集对比柱状图 ---
+# --- Plotting a bar chart comparing multiple datasets ---
 def plot_multiple_datasets_comparison(dataset_results, output_dir):
-    """绘制多个数据集的对比图"""
+    """Plot a comparison chart of multiple datasets."""
     if len(dataset_results) < 2:
-        print("需要至少两个数据集进行对比")
+        print("At least two datasets need to be compared.")
         return
     
     dataset_names = list(dataset_results.keys())
-    metrics = ['类内中心相似性', '类内对相似性', '类间区分度', '整体多样性', '轮廓系数']
+    metrics = ['Intra-Class Center Sim', 'Intra-Class Pair Sim', 'Inter-Class Disc', 'Overall Diversity', 'Silhouette Score']
     metrics_english = ['Intra-Class Center Sim', 'Intra-Class Pair Sim', 'Inter-Class Disc', 'Overall Diversity', 'Silhouette Score']
     
-    # 创建数据表格
+    # Create data table
     comparison_data = []
     for dataset_name in dataset_names:
-        row = {'数据集': dataset_name}
+        row = {'Data set': dataset_name}
         for metric in metrics:
             val = dataset_results[dataset_name]['results'].get(metric, np.nan)
             row[metric] = val if not np.isnan(val) else 0
@@ -393,7 +393,7 @@ def plot_multiple_datasets_comparison(dataset_results, output_dir):
     
     df = pd.DataFrame(comparison_data)
     
-    # 绘制对比柱状图
+    # Draw a comparison bar chart
     fig, axes = plt.subplots(2, 3, figsize=(18, 12))
     axes = axes.flatten()
     
@@ -409,7 +409,7 @@ def plot_multiple_datasets_comparison(dataset_results, output_dir):
         ax.tick_params(axis='x', rotation=45)
         ax.grid(True, alpha=0.3)
         
-        # 添加数值标签
+        # Add value labels
         for bar in bars:
             height = bar.get_height()
             ax.annotate(f'{height:.3f}',
@@ -418,7 +418,7 @@ def plot_multiple_datasets_comparison(dataset_results, output_dir):
                        textcoords="offset points",
                        ha='center', va='bottom', fontsize=10)
     
-    # 移除多余的子图
+    # Remove redundant subgraphs
     if len(metrics) < len(axes):
         for j in range(len(metrics), len(axes)):
             fig.delaxes(axes[j])
@@ -432,14 +432,14 @@ def plot_multiple_datasets_comparison(dataset_results, output_dir):
     
     return df
 
-# --- 绘制多数据集雷达图 ---
+# --- Drawing radar charts for multiple datasets ---
 def plot_multiple_radar_comparison(dataset_results, output_dir):
-    """绘制多个数据集的雷达图对比"""
+    """Comparison of radar charts from multiple datasets"""
     dataset_names = list(dataset_results.keys())
-    metrics = ['类内中心相似性', '类内对相似性', '类间区分度', '整体多样性', '轮廓系数']
+    metrics = ['Intra-Class Center Sim', 'Intra-Class Pair Sim', 'Inter-Class Disc', 'Overall Diversity', 'Silhouette Score']
     metrics_english = ['Intra-Class\nCenter Sim', 'Intra-Class\nPair Sim', 'Inter-Class\nDiscrimination', 'Overall\nDiversity', 'Silhouette\nScore']
     
-    # 归一化处理
+    # Normalization
     normalized_values = {}
     for dataset_name in dataset_names:
         values = []
@@ -447,20 +447,20 @@ def plot_multiple_radar_comparison(dataset_results, output_dir):
             val = dataset_results[dataset_name]['results'].get(metric, np.nan)
             if np.isnan(val):
                 norm_val = 0
-            elif metric == '轮廓系数':
-                norm_val = (val + 1) / 2  # 轮廓系数范围 [-1, 1]，归一化到 [0, 1]
+            elif metric == 'Silhouette Score':
+                norm_val = (val + 1) / 2  # Profile silhouette Score [-1, 1]，Normalization to [0, 1]
             else:
-                norm_val = max(0, min(1, val))  # 其他指标假设范围 [0, 1]
+                norm_val = max(0, min(1, val))  # Other indicator assumption ranges [0, 1]
             values.append(norm_val)
         normalized_values[dataset_name] = values
     
-    # 设置雷达图
+    # Set up radar chart
     angles = np.linspace(0, 2 * np.pi, len(metrics), endpoint=False).tolist()
-    angles += angles[:1]  # 闭合
+    angles += angles[:1]  
     
     fig, ax = plt.subplots(figsize=(12, 12), subplot_kw=dict(polar=True))
     
-    # 使用不同颜色和线型
+    # Use different colors and line types
     colors = plt.cm.Set3(np.linspace(0, 1, len(dataset_names)))
     line_styles = ['-', '--', '-.', ':']
     
@@ -488,28 +488,28 @@ def plot_multiple_radar_comparison(dataset_results, output_dir):
                 dpi=300, bbox_inches='tight')
     plt.close()
 
-# --- 绘制数据集统计对比 ---
+# --- Drawing statistical comparisons of datasets ---
 def plot_datasets_statistics_comparison(dataset_results, output_dir):
-    """绘制数据集统计信息对比"""
+    """Comparison of statistical information in datasets"""
     dataset_names = list(dataset_results.keys())
     
-    # 提取统计信息
+    # Extract statistics
     stats_data = []
     for dataset_name in dataset_names:
         stats = dataset_results[dataset_name]['dataset_stats']
         stats_data.append({
-            '数据集': dataset_name,
-            '采样身份数': stats['total_identities_sampled'],
-            '处理图片数': stats['total_images_processed'],
-            '成功提取数': stats['successful_extractions']
+            'Data set': dataset_name,
+            'Number of sampling identities': stats['total_identities_sampled'],
+            'Number of pictures processed': stats['total_images_processed'],
+            'Number of successful withdrawals': stats['successful_extractions']
         })
     
     df_stats = pd.DataFrame(stats_data)
     
-    # 绘制统计对比图
+    # Draw a statistical comparison chart
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
     
-    stats_metrics = ['采样身份数', '处理图片数', '成功提取数']
+    stats_metrics = ['Number of sampled identities', 'Number of images processed', 'Number of successful extractions']
     stats_metrics_english = ['Sampled Identities', 'Processed Images', 'Successful Extractions']
     colors = plt.cm.Pastel1(np.linspace(0, 1, len(dataset_names)))
     
@@ -523,7 +523,7 @@ def plot_datasets_statistics_comparison(dataset_results, output_dir):
         ax.set_xlabel('Dataset')
         ax.tick_params(axis='x', rotation=45)
         
-        # 添加数值标签
+        # Add value labels
         for bar in bars:
             height = bar.get_height()
             ax.annotate(f'{int(height)}',
@@ -541,60 +541,60 @@ def plot_datasets_statistics_comparison(dataset_results, output_dir):
     
     return df_stats
 
-# --- 生成综合对比报告 ---
+# --- Generate a comprehensive comparison report ---
 def generate_comprehensive_comparison_report(dataset_results, output_dir):
-    """生成综合对比报告"""
+    """Generate a comprehensive comparison report"""
     dataset_names = list(dataset_results.keys())
-    metrics = ['类内中心相似性', '类内对相似性', '类间区分度', '整体多样性', '轮廓系数']
+    metrics = ['Intra-Class Center Sim', 'Intra-Class Pair Sim', 'Inter-Class Disc', 'Overall Diversity', 'Silhouette Score']
     
-    # 创建对比表格
+    # Create comparison table
     comparison_df = plot_multiple_datasets_comparison(dataset_results, output_dir)
     plot_multiple_radar_comparison(dataset_results, output_dir)
     stats_df = plot_datasets_statistics_comparison(dataset_results, output_dir)
     
-    # 生成详细文本报告
+    # Generate detailed text report
     report_path = os.path.join(output_dir, 'comprehensive_comparison_report.txt')
     with open(report_path, 'w', encoding='utf-8') as f:
         f.write("=" * 80 + "\n")
-        f.write("多数据集质量对比综合报告\n")
+        f.write("Comprehensive Report on Quality Comparison of Multiple Datasets\n")
         f.write("Multiple Datasets Quality Comprehensive Comparison Report\n")
         f.write("=" * 80 + "\n\n")
         
-        f.write(f"分析时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-        f.write(f"数据集数量: {len(dataset_names)}\n")
-        f.write(f"对比数据集: {', '.join(dataset_names)}\n\n")
+        f.write(f"Analysis time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+        f.write(f"Number of datasets: {len(dataset_names)}\n")
+        f.write(f"Compare data sets: {', '.join(dataset_names)}\n\n")
         
-        # 1. 数据集统计信息
-        f.write("1. 数据集统计信息 / Dataset Statistics\n")
+        # 1. Dataset statistics
+        f.write("1. Dataset statistics / Dataset Statistics\n")
         f.write("-" * 50 + "\n")
         for _, row in stats_df.iterrows():
-            f.write(f"{row['数据集']}:\n")
-            f.write(f"  采样身份数: {row['采样身份数']}\n")
-            f.write(f"  处理图片数: {row['处理图片数']}\n")
-            f.write(f"  成功提取数: {row['成功提取数']}\n")
-            f.write(f"  成功率: {row['成功提取数']/row['处理图片数']*100:.1f}%\n\n")
+            f.write(f"{row['Data set']}:\n")
+            f.write(f"  Number of sampling identities: {row['Number of sampling identities']}\n")
+            f.write(f"  Number of pictures processed: {row['Number of pictures processed']}\n")
+            f.write(f"  Number of successful withdrawals: {row['Number of successful withdrawals']}\n")
+            f.write(f"  success rate: {row['Number of successful withdrawals']/row['Number of pictures processed']*100:.1f}%\n\n")
         
-        # 2. 质量指标对比
-        f.write("2. 质量指标对比 / Quality Metrics Comparison\n")
+        # 2. Comparison of quality indicators
+        f.write("2. Comparison of quality indicators / Quality Metrics Comparison\n")
         f.write("-" * 50 + "\n")
         for metric in metrics:
             f.write(f"\n{metric}:\n")
-            metric_values = [(name, comparison_df[comparison_df['数据集']==name][metric].iloc[0]) 
+            metric_values = [(name, comparison_df[comparison_df['Data set']==name][metric].iloc[0]) 
                            for name in dataset_names]
             metric_values.sort(key=lambda x: x[1], reverse=True)
             
             for rank, (name, value) in enumerate(metric_values, 1):
                 f.write(f"  {rank}. {name}: {value:.4f}\n")
         
-        # 3. 排名分析
-        f.write("\n3. 综合排名分析 / Comprehensive Ranking Analysis\n")
+        # 3. Ranking analysis
+        f.write("\n3. Ranking analysis / Comprehensive Ranking Analysis\n")
         f.write("-" * 50 + "\n")
         
-        # 计算每个数据集的平均排名
+        # Calculate the average rank for each dataset
         rankings = {name: [] for name in dataset_names}
         
         for metric in metrics:
-            metric_values = [(name, comparison_df[comparison_df['数据集']==name][metric].iloc[0]) 
+            metric_values = [(name, comparison_df[comparison_df['Data set']==name][metric].iloc[0]) 
                            for name in dataset_names]
             metric_values.sort(key=lambda x: x[1], reverse=True)
             
@@ -604,24 +604,24 @@ def generate_comprehensive_comparison_report(dataset_results, output_dir):
         avg_rankings = [(name, np.mean(ranks)) for name, ranks in rankings.items()]
         avg_rankings.sort(key=lambda x: x[1])
         
-        f.write("综合排名 (基于所有指标的平均排名):\n")
+        f.write("Overall ranking (based on the average ranking of all indicators):\n")
         for rank, (name, avg_rank) in enumerate(avg_rankings, 1):
-            f.write(f"  {rank}. {name}: 平均排名 {avg_rank:.2f}\n")
+            f.write(f"  {rank}. {name}: average rank {avg_rank:.2f}\n")
         
-        # 4. 最佳/最差分析
-        f.write("\n4. 最佳/最差指标分析 / Best/Worst Metrics Analysis\n")
+        # 4. Best/Worst Analysis
+        f.write("\n4. Best/Worst Indicator Analysis / Best/Worst Metrics Analysis\n")
         f.write("-" * 50 + "\n")
         
         for name in dataset_names:
             f.write(f"\n{name}:\n")
-            dataset_metrics = comparison_df[comparison_df['数据集']==name].iloc[0]
+            dataset_metrics = comparison_df[comparison_df['Data set']==name].iloc[0]
             
             best_metrics = []
             worst_metrics = []
             
             for metric in metrics:
                 value = dataset_metrics[metric]
-                # 检查是否是该指标的最高值
+                # Check if this is the highest value of the indicator
                 max_val = comparison_df[metric].max()
                 min_val = comparison_df[metric].min()
                 
@@ -631,97 +631,95 @@ def generate_comprehensive_comparison_report(dataset_results, output_dir):
                     worst_metrics.append(f"{metric} ({value:.4f})")
             
             if best_metrics:
-                f.write(f"  最佳指标: {', '.join(best_metrics)}\n")
+                f.write(f"  Best indicator: {', '.join(best_metrics)}\n")
             if worst_metrics:
-                f.write(f"  最差指标: {', '.join(worst_metrics)}\n")
+                f.write(f"  Worst indicator: {', '.join(worst_metrics)}\n")
             if not best_metrics and not worst_metrics:
-                f.write(f"  中等表现\n")
+                f.write(f"  Moderate performance\n")
     
-    # 生成CSV报告
+    # Generate CSV report
     csv_path = os.path.join(output_dir, 'comparison_results.csv')
     comparison_df.to_csv(csv_path, index=False, encoding='utf-8-sig')
     
     stats_csv_path = os.path.join(output_dir, 'datasets_statistics.csv')
     stats_df.to_csv(stats_csv_path, index=False, encoding='utf-8-sig')
     
-    print(f"综合对比报告已保存到: {report_path}")
-    print(f"对比结果CSV已保存到: {csv_path}")
-    print(f"统计信息CSV已保存到: {stats_csv_path}")
+    print(f"The comprehensive comparison report has been saved to: {report_path}")
+    print(f"The comparison results CSV has been saved to: {csv_path}")
+    print(f"The statistics CSV file has been saved to: {stats_csv_path}")
 
-# --- 打印分析结果 ---
+# --- Print analysis results ---
 def print_analysis_results(results, dataset_name):
-    """打印分析结果"""
-    print(f"\n=== {dataset_name} 数据集质量分析结果 ===")
-    print(f"1. 类内中心相似性: {results.get('类内中心相似性', np.nan):.4f} (越高越好)")
-    print(f"2. 类内对相似性: {results.get('类内对相似性', np.nan):.4f} (越高越好)")
-    print(f"3. 类间区分度: {results.get('类间区分度', np.nan):.4f} (越高越好)")
-    print(f"4. 整体多样性: {results.get('整体多样性', np.nan):.4f} (适中为好)")
-    print(f"5. 轮廓系数: {results.get('轮廓系数', np.nan):.4f} (越接近1越好)")
+    """Print analysis results"""
+    print(f"\n=== {dataset_name} Dataset quality analysis results ===")
+    print(f"1. Intra-Class Center Sim: {results.get('Intra-Class Center Sim', np.nan):.4f}")
+    print(f"2. Intra-Class Pair Sim: {results.get('Intra-Class Pair Sim', np.nan):.4f}")
+    print(f"3. Inter-Class Disc: {results.get('Inter-Class Disc', np.nan):.4f}")
+    print(f"4. Overall Diversity: {results.get('Overall Diversity', np.nan):.4f}")
+    print(f"5. Silhouette Score: {results.get('Silhouette Score', np.nan):.4f}")
     
-    pca_var = results.get('PCA解释方差比', [np.nan, np.nan])
-    print(f"6. PCA解释方差比:")
+    pca_var = results.get('PCA explains variance ratio', [np.nan, np.nan])
+    print(f"6. PCA explains variance ratio:")
     print(f"   PC1: {pca_var[0]:.4f}" if not np.isnan(pca_var[0]) else "   PC1: N/A")
     print(f"   PC2: {pca_var[1]:.4f}" if not np.isnan(pca_var[1]) else "   PC2: N/A")
 
-# --- 主程序 ---
+# --- main program ---
 if __name__ == "__main__":
-    # 配置参数 - 支持四个数据集
     DATASET_CONFIGS = [
         {
             'name': 'MDCF',
-            'path': '/data2/adaface_data/MDCF',   # 👈 第一个数据集路径
+            'path': '/data2/adaface_data/MDCF',
         },
         {
             'name': 'DCFace',
-            'path': '/data2/adaface_data/DCFace',  # 👈 第二个数据集路径
+            'path': '/data2/adaface_data/DCFace',
         },
         {
             'name': 'SynFace',
-            'path': '/data2/adaface_data/SynFace',   # 👈 第三个数据集路径
+            'path': '/data2/adaface_data/SynFace',
         },
         {
             'name': 'DigiFace',
-            'path': '/data2/adaface_data/DigiFace',  # 👈 第四个数据集路径
+            'path': '/data2/adaface_data/DigiFace',
         }
     ]
     
-    OUTPUT_BASE_DIR = "/data/lkf2"  # 👈 输出路径
+    OUTPUT_BASE_DIR = "/data/lkf2"  #
     
-    # 采样参数 - 根据您的内存情况调整
-    MAX_IDENTITIES = 800           # 每个数据集最多采样800个身份 (四个数据集总共3200个身份)
-    MAX_IMAGES_PER_IDENTITY = 8    # 每个身份最多采样8张图片 (减少内存压力)
-    SAMPLE_SIZE_FOR_ANALYSIS = 4000  # 用于某些分析的采样大小
+    # Sampling parameters - adjust according to your memory usage
+    MAX_IDENTITIES = 800           # Each dataset can sample a maximum of 800 identities (a total of 3200 identities across the four datasets)
+    MAX_IMAGES_PER_IDENTITY = 8    # A maximum of 8 images can be sampled for each identity (to reduce memory pressure).
+    SAMPLE_SIZE_FOR_ANALYSIS = 4000  # Sampling size for certain analyses
     
-    print("开始四个大型数据集质量分析")
-    print(f"输出目录: {OUTPUT_BASE_DIR}")
-    print(f"采样配置: 最多{MAX_IDENTITIES}个身份, 每个身份最多{MAX_IMAGES_PER_IDENTITY}张图片")
-    print(f"预计每个数据集处理: {MAX_IDENTITIES * MAX_IMAGES_PER_IDENTITY} 张图片")
+    print("Begin quality analysis of four large datasets")
+    print(f"Output directory: {OUTPUT_BASE_DIR}")
+    print(f"Sampling configuration: Maximum {MAX_IDENTITIES} identities, with a maximum of {MAX_IMAGES_PER_IDENTITY} images per identity.")
+    print(f"It is estimated that each dataset will process: {MAX_IDENTITIES * MAX_IMAGES_PER_IDENTITY} images.")
     
-    # 创建输出目录
+    # Create output directory
     os.makedirs(OUTPUT_BASE_DIR, exist_ok=True)
     
-    # 设置随机种子以确保结果可重现
+    # Set a random seed to ensure reproducible results
     random.seed(42)
     np.random.seed(42)
     
-    # 存储所有数据集的结果
+    # Store the results of all datasets
     all_dataset_results = {}
     
-    # 分析每个数据集
+    # Analyze each data set
     for i, config in enumerate(DATASET_CONFIGS, 1):
         dataset_name = config['name']
         dataset_path = config['path']
         
         print(f"\n{'='*80}")
-        print(f"正在处理第 {i}/{len(DATASET_CONFIGS)} 个数据集: {dataset_name}")
+        print(f"Processing the {i}/{len(DATASET_CONFIGS)}th dataset: {dataset_name}")
         print(f"{'='*80}")
         
         if not os.path.exists(dataset_path):
-            print(f"警告: 数据集路径不存在: {dataset_path}")
+            print(f"Warning: Dataset path does not exist.: {dataset_path}")
             continue
         
         try:
-            # 分析数据集
             result = analyze_large_face_dataset(
                 dataset_path=dataset_path,
                 dataset_name=dataset_name,
@@ -733,62 +731,56 @@ if __name__ == "__main__":
             if result is not None:
                 all_dataset_results[dataset_name] = result
                 
-                # 打印结果
                 print_analysis_results(result['results'], dataset_name)
                 
-                # 保存结果到文件
                 dataset_output_dir = os.path.join(OUTPUT_BASE_DIR, dataset_name)
                 os.makedirs(dataset_output_dir, exist_ok=True)
                 
-                # 保存JSON结果
                 json_path = os.path.join(dataset_output_dir, f'{dataset_name}_results.json')
                 with open(json_path, 'w', encoding='utf-8') as f:
                     json.dump(make_serializable(result), f, indent=4, ensure_ascii=False)
                 
-                # 保存文本报告
                 txt_path = os.path.join(dataset_output_dir, f'{dataset_name}_report.txt')
                 with open(txt_path, 'w', encoding='utf-8') as f:
                     original_stdout = sys.stdout
                     sys.stdout = f
                     print_analysis_results(result['results'], dataset_name)
-                    print(f"\n数据集统计:")
-                    print(f"采样身份数: {result['dataset_stats']['total_identities_sampled']}")
-                    print(f"处理图片数: {result['dataset_stats']['total_images_processed']}")
-                    print(f"成功提取数: {result['dataset_stats']['successful_extractions']}")
-                    print(f"成功率: {result['dataset_stats']['successful_extractions']/result['dataset_stats']['total_images_processed']*100:.1f}%")
+                    print(f"\nData set statistics:")
+                    print(f"Number of sampling identities: {result['dataset_stats']['total_identities_sampled']}")
+                    print(f"Number of pictures processed: {result['dataset_stats']['total_images_processed']}")
+                    print(f"Number of successful withdrawals: {result['dataset_stats']['successful_extractions']}")
+                    print(f"success rate: {result['dataset_stats']['successful_extractions']/result['dataset_stats']['total_images_processed']*100:.1f}%")
                     sys.stdout = original_stdout
                 
-                print(f"{dataset_name} 分析完成，结果已保存到 {dataset_output_dir}")
+                print(f"Analysis of {dataset_name} is complete, and the results have been saved to {dataset_output_dir}.")
                 
         except Exception as e:
-            print(f"分析数据集 {dataset_name} 时出错: {e}")
+            print(f"An error occurred while analyzing the dataset {dataset_name}.: {e}")
             import traceback
             traceback.print_exc()
         
-        # 清理内存
         gc.collect()
-        print_memory_usage(f"{dataset_name} 分析后")
+        print_memory_usage(f"After analysis of {dataset_name}")
     
-    # 生成综合对比分析
     if len(all_dataset_results) >= 2:
         print(f"\n{'='*80}")
-        print(f"开始生成 {len(all_dataset_results)} 个数据集的综合对比分析...")
+        print(f"Start generating a comprehensive comparative analysis of {len(all_dataset_results)} datasets...")
         print(f"{'='*80}")
         
         try:
             generate_comprehensive_comparison_report(all_dataset_results, OUTPUT_BASE_DIR)
-            print("综合对比分析完成！")
+            print("Comprehensive comparative analysis complete!")
             
         except Exception as e:
-            print(f"生成综合对比分析时出错: {e}")
+            print(f"Error generated when generating comprehensive comparative analysis: {e}")
             import traceback
             traceback.print_exc()
     else:
-        print(f"只有 {len(all_dataset_results)} 个有效数据集结果，无法进行对比分析")
+        print(f"With only {len(all_dataset_results)} valid dataset results, comparative analysis is not possible")
     
     print(f"\n{'='*80}")
-    print("所有分析完成！")
-    print(f"总共成功分析了 {len(all_dataset_results)} 个数据集")
-    print(f"所有结果已保存到: {OUTPUT_BASE_DIR}")
-    print_memory_usage("最终")
+    print("All analysis completed!")
+    print(f"A total of {len(all_dataset_results)} datasets were successfully analyzed.")
+    print(f"All results have been saved to: {OUTPUT_BASE_DIR}")
+    print_memory_usage("Final")
     print(f"{'='*80}")
