@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: torch-anti-spoofing-pipeline
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2020-06-03 17:21:18
-# --------------------------------------------------------
-"""
+
 
 import torch
 import torch.nn as nn
