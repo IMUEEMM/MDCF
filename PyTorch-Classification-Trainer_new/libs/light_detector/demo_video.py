@@ -42,8 +42,8 @@ class Detector(demo.Detector):
         :param class_names: class_names
         :param priors_type: face or person
         :param candidate_size:nms candidate size
-        :param prob_threshold: 置信度分数
-        :param iou_threshold:  NMS IOU阈值
+        :param prob_threshold: Confidence score
+        :param iou_threshold:  NMS IOU threshold
         :param device: GPU Device
         """
         self.net_type = net_type
