@@ -130,9 +130,9 @@ def read_data(filename, split=" ", convertNum=True):
             for i, line in enumerate(content_list):
                 line_data = []
                 for l in line:
-                    if is_int(l):  # isdigit() 方法检测字符串是否只由数字组成,只能判断整数
+                    if is_int(l): 
                         line_data.append(int(l))
-                    elif is_float(l):  # 判断是否为小数
+                    elif is_float(l): 
                         line_data.append(float(l))
                     else:
                         line_data.append(l)
@@ -565,12 +565,7 @@ def get_sub_paths(path_list=[], parent=""):
 
 
 def get_files_lists(image_dir, subname="", postfix=["*.jpg", "*.png"], shuffle=False):
-    """
-    读取文件和列表: list,*.txt ,image path, directory
-    :param image_dir: list,*.txt ,image path, directory
-    :param subname: "JPEGImages"
-    :return:
-    """
+   
     if isinstance(image_dir, list):
         image_list = image_dir
     elif image_dir.endswith(".txt"):
@@ -599,7 +594,7 @@ def get_files(file_dir, postfix=None):
     else:
         postfix = [p.split('.')[-1] for p in postfix]
         for file in filePath_list:
-            basename = os.path.basename(file)  # 获得路径下的文件名
+            basename = os.path.basename(file)  
             postfix_name = basename.split('.')[-1]
             if postfix_name in postfix:
                 file_list.append(file)
@@ -778,23 +773,23 @@ def merge_files(files_list):
 def multi_thread_task(content_list, func, num_processes=4, remove_bad=False, Async=True, **kwargs):
    
     from multiprocessing.pool import ThreadPool
-    # 开启多线程
+  
     pool = ThreadPool(processes=num_processes)
     thread_list = []
     for item in content_list:
         if Async:
-            out = pool.apply_async(func=func, args=(item,), kwds=kwargs)  # 异步
+            out = pool.apply_async(func=func, args=(item,), kwds=kwargs) 
         else:
-            out = pool.apply(func=func, args=(item,), kwds=kwargs)  # 同步
+            out = pool.apply(func=func, args=(item,), kwds=kwargs)  
         thread_list.append(out)
 
     pool.close()
     pool.join()
-    # 获取输出结果
+ 
     dst_content_list = []
     if Async:
         for p in thread_list:
-            image = p.get()  # get会阻塞
+            image = p.get() 
             dst_content_list.append(image)
     else:
         dst_content_list = thread_list
