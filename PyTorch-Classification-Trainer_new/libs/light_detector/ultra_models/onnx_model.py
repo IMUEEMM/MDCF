@@ -61,7 +61,7 @@ class ONNXModel():
         :return: scores: shape=([1, num_bboxes, num_class])
                  boxes:  shape=([1, num_bboxes, 4])
         '''
-        # 输入数据的类型必须与模型一致,以下三种写法都是可以的
+        
         # scores, boxes = self.onnx_session.run(None, {self.input_name: image_tensor})
         # scores, boxes = self.onnx_session.run(self.output_name, input_feed={self.input_name: image_tensor})
         input_feed = self.get_input_feed(self.input_name, image_tensor)
