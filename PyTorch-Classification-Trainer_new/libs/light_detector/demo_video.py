@@ -1,12 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-# --------------------------------------------------------
-# @Project: face-person-ssd-pytorch
-# @Author : Pan
-# @E-mail : 390737991@qq.com
-# @Date   : 2020-09-14 10:05:12
-# --------------------------------------------------------
-"""
+
 
 import sys
 import os
@@ -134,5 +127,5 @@ if __name__ == "__main__":
                    prob_threshold=prob_threshold,
                    device=device)
 
-    video_path = "/home/dm/panjinquan3/dataset/person/video/1/人体误检测试专用.mp4"
+    video_path = "/home/dm/panjinquan3/dataset/person/video/1"
     det.start_capture(video_path)
