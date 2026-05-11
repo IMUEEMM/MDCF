@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Tue Jul 11 06:54:28 2017
 
-@author: zhaoyafei
-"""
 
 import numpy as np
 from numpy.linalg import inv, norm, lstsq
