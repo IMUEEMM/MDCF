@@ -51,15 +51,15 @@ class Trainer(pl.LightningModule):
         self.save_hyperparameters(logger=False)
         super().__init__()
 
-        # ---------- 主网络与 EMA ----------
+        # ---------- Main network and EMA ----------
         self.model = model_helper.make_unet(unet_config)
         self.ema_model = EMAModel(self.model, inv_gamma=1.0, power=3 / 4, max_value=0.9999)
         count_params(self.model, verbose=True)
 
-        # ---------- 记录 metric ----------
+        # ---------- record metric ----------
         self.valid_loss_metric = torchmetrics.MeanMetric()
        
-        # ---------- 调度器 ----------
+        # ---------- scheduler ----------
         self.noise_scheduler = DDPMScheduler(
             num_train_timesteps=sampler["num_train_timesteps"],
             beta_start=sampler["beta_start"],
@@ -74,7 +74,7 @@ class Trainer(pl.LightningModule):
             tensor_format="pt",
         )
 
-        # ---------- 识别模型 ----------
+        # ---------- Identify model ----------
         self.recognition_model: RecognitionModel = make_recognition_model(self.hparams.recognition)
         if same_config(
             self.hparams.recognition,
@@ -85,14 +85,14 @@ class Trainer(pl.LightningModule):
         else:
             self.recognition_model_eval = make_recognition_model(self.hparams.recognition_eval)
 
-        # ---------- 其他辅助模块 ----------
+        # ---------- Other auxiliary modules ----------
         self.label_mapping = make_label_mapping(self.hparams.label_mapping, self.hparams.unet_config)
         self.external_mapping = make_external_mapping(self.hparams.external_mapping, self.hparams.unet_config)
 
-        # ---------- VGG16 切片（感知损失用） ----------
+        # ---------- VGG16 slices (for sensing loss) ----------
         self._build_vgg16_slices()
 
-        # ---------- 冻结 UNet（如需） ----------
+        # ---------- Freeze UNet (if needed) ----------
         if self.hparams.unet_config["freeze_unet"]:
             print("freeze unet")
             self.model = self.model.eval()
@@ -101,7 +101,7 @@ class Trainer(pl.LightningModule):
                 p.requires_grad_(False)
 
     # ──────────────────────────────────────────────────────────────────────
-    #  VGG 构建（多尺度感知特征）
+    #  VGG construction (multi-scale perceptual features)
     # ──────────────────────────────────────────────────────────────────────
     def _build_vgg16_slices(self):
         vgg = models.vgg16(weights=models.VGG16_Weights.IMAGENET1K_FEATURES).features.eval()
@@ -114,7 +114,7 @@ class Trainer(pl.LightningModule):
             start = end + 1
         for p in self.vgg_slices.parameters():
             p.requires_grad_(False)
-        # 归一化常量
+        
         mean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
         std = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
         self.register_buffer("vgg_mean", mean)
@@ -149,7 +149,7 @@ class Trainer(pl.LightningModule):
             copy_project_files(self.hparams.paths.root_dir, self.hparams.paths.output_dir)
 
     # ──────────────────────────────────────────────────────────────────────
-    #  条件编码
+    #  conditional encoding
     # ──────────────────────────────────────────────────────────────────────
     def get_encoder_hidden_states(self, batch, batch_size=None):
         enc = make_condition(
@@ -165,9 +165,9 @@ class Trainer(pl.LightningModule):
         return enc
 
     # ──────────────────────────────────────────────────────────────────────
-    #  核心 forward
+    #  Core forward
     # ──────────────────────────────────────────────────────────────────────
-    # trainer_weight_opt_v9.py 修改后的shared_step方法
+    # trainer_weight_opt_v9.py Modified shared_step method
     def shared_step(self, batch, stage="train", optimizer_idx=0):
         clean = batch["image"]
         noise = torch.randn_like(clean)
@@ -191,7 +191,7 @@ class Trainer(pl.LightningModule):
         mse = F.mse_loss(noise_pred, noise)
         loss_dict["mse"] = mse
 
-        # 2. 身份一致损失
+        # 2. loss of identity
         if Λ.identity_consistency_loss_lambda > 0:
             id_loss, spatial_loss = calc_identity_consistency_loss(
                 eps=noise_pred,
@@ -207,15 +207,15 @@ class Trainer(pl.LightningModule):
             id_loss = torch.zeros_like(mse)
             spatial_loss = torch.zeros_like(mse)
 
-        # 3. 计算x0_pred（统一计算，避免重复）
+        # 3. Calculate x0_pred (calculate consistently to avoid duplication).
         alphas_cumprod = self.noise_scheduler.alphas_cumprod.to(clean.device)
         alpha_prod_t = alphas_cumprod[t].view(-1, 1, 1, 1)
         x0_pred = (noisy - noise_pred * (1 - alpha_prod_t).sqrt()) / alpha_prod_t.sqrt()
         x0_pred = x0_pred.clamp(-1, 1)
 
-        # 4. 改进的感知损失（带时间依赖权重）
+        # 4. Improved perceptual loss (with time-dependent weights)
         if Λ.perceptual_loss_lambda > 0:
-            # 时间依赖权重：早期时间步权重小，后期权重大
+           
             time_weight = 1.0 - (t.float() / self.noise_scheduler.config.num_train_timesteps)
             time_weight = time_weight.view(-1, 1, 1, 1)
 
@@ -225,30 +225,30 @@ class Trainer(pl.LightningModule):
             clean_vgg = (clean_vgg - self.vgg_mean) / self.vgg_std
 
             perceptual = 0.0
-            weights = [1.0, 0.5, 0.25, 0.125]  # 不同层的权重
+            weights = [1.0, 0.5, 0.25, 0.125]  
             for i, slice_ in enumerate(self.vgg_slices):
                 x0_vgg = slice_(x0_vgg)
                 clean_vgg = slice_(clean_vgg)
                 perceptual += weights[i] * F.l1_loss(x0_vgg, clean_vgg)
             perceptual = perceptual / sum(weights)
-            perceptual = perceptual * time_weight.mean()  # 应用时间权重
+            perceptual = perceptual * time_weight.mean() 
         else:
             perceptual = torch.zeros_like(mse)
         loss_dict["perceptual"] = perceptual
 
-        # 5. 改进的特征匹配损失
+        # 5. Improved feature matching loss
         if Λ.feature_matching_loss_lambda > 0:
-            # 多尺度特征匹配
+           
             fm_loss = 0.0
 
-            # 全局统计
+            
             mean_p = x0_pred.mean(dim=(2, 3))
             mean_t = clean.mean(dim=(2, 3))
             std_p = x0_pred.std(dim=(2, 3))
             std_t = clean.std(dim=(2, 3))
             fm_loss += F.l1_loss(mean_p, mean_t) + F.l1_loss(std_p, std_t)
 
-            # 局部统计（2x2网格）
+            
             h, w = x0_pred.shape[2:]
             x0_patches = x0_pred.unfold(2, h // 2, h // 2).unfold(3, w // 2, w // 2)
             clean_patches = clean.unfold(2, h // 2, h // 2).unfold(3, w // 2, w // 2)
@@ -261,7 +261,7 @@ class Trainer(pl.LightningModule):
             fm_loss = torch.zeros_like(mse)
         loss_dict["fm"] = fm_loss
 
-        # 6. 总损失（调整权重）
+        # 6. Total loss (adjusted weight)
         total = (
                 Λ.mse_loss_lambda * mse
                 + Λ.identity_consistency_loss_lambda * id_loss
@@ -297,12 +297,12 @@ class Trainer(pl.LightningModule):
     def test_step(self, batch, batch_idx):
         self.validation_step(batch, batch_idx)
 
-    # 禁止直接 forward
+    # Direct forwarding is prohibited
     def forward(self, *args, **kwargs):
         raise RuntimeError("Use diffusion sampling scripts for inference.")
 
     # ──────────────────────────────────────────────────────────────────────
-    #  其他辅助属性
+    #  Other auxiliary attributes
     # ──────────────────────────────────────────────────────────────────────
     @property
     def x_T_size(self):
