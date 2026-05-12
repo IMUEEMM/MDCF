@@ -77,15 +77,14 @@ def main():
     model_hparam['_target_'] = 'src.trainernew.Trainer'
     model_hparam['_partial_'] = True
 
-    # load pl_module实例化 pl_module
+    
     pl_module: LightningModule = hydra.utils.instantiate(model_hparam)()
     print('Instantiated ', model_hparam['_target_'])
     pl_module.load_state_dict(ckpt['state_dict'], strict=True)
     pl_module.to('cuda')
     pl_module.eval()
 
-    # load style dataset (training data
-    #如果样式图像根目录为 'train'，则加载训练数据集配置并实例化 FaceDataModule 数据模块。
+    
 
     if args.style_images_root == 'train':
         dataconfig = omegaconf.OmegaConf.create(model_hparam['datamodule'].keywords['keywords'])
@@ -95,7 +94,7 @@ def main():
         datamodule.setup()
         style_dataset = datamodule.data_train
         style_dataset.deterministic = True
-    else:#否则，从指定路径加载样式图像列表，并将它们存储在 ListDatasetWithIndex 数据集中。
+    else:
         style_images = get_all_files(args.style_images_root, extension_list=['.png', '.jpg', '.jpeg'])
         style_images = natural_sort(style_images)
         style_dataset = ListDatasetWithIndex(style_images, flip_color=True)
@@ -104,15 +103,15 @@ def main():
     # load id images
     if os.path.isdir(args.id_images_root):
         id_images = get_all_files(args.id_images_root, extension_list=['.png', '.jpg', '.jpeg'])
-        #若获取到的 id_images 数量小于参数 num_subject，则将 id_images 列表按比例扩充。
+        
         print('len(id_images',len(id_images))
         if len(id_images) < args.num_subject-1:
             id_images = id_images * args.num_subject
         id_dataset = ListDatasetWithIndex(id_images, flip_color=True)
-    elif os.path.isfile(args.id_images_root):#如果 id_images_root 是单一文件（非目录），!!!!!!
-        #将 id_images 设置为一个列表，内容为该文件路径重复 style_dataset 的数量（即每个样式都有一张 ID 图像）。
+    elif os.path.isfile(args.id_images_root):
+        
         id_images = [args.id_images_root] * len(style_dataset)
-        #args.num_image_per_subject 设置为样式数据集的长度，以确保每个主体的 ID 图像数与样式图像数一致。
+        
         args.num_image_per_subject = len(style_dataset)
         id_dataset = ListDatasetWithIndex(id_images, flip_color=True)
     else:
