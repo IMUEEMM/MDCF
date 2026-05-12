@@ -34,10 +34,10 @@ import sys
 from pathlib import Path
 import traceback
 
-# 打印当前文件位置
+
 print(f"Current file: {__file__}")
 
-# 检查所有相关文件是否存在
+
 base_path = Path('/home/lkf/pj/DCFace/dcface-master/dcface')
 files_to_check = [
     base_path / '__init__.py',
@@ -49,14 +49,14 @@ files_to_check = [
 for file_path in files_to_check:
     print(f"Checking {file_path}: {file_path.exists()}")
 
-# 添加到 Python 路径
+
 sys.path.insert(0, str(base_path))
 
-# 打印 Python 路径
+
 print("\nPython path:")
 print("\n".join(sys.path))
 
-# 尝试导入
+
 try:
     from src.datamodules.face_datamodule import FaceDataModule
     print("Import successful!")
