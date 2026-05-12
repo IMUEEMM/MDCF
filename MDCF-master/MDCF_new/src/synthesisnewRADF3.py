@@ -79,7 +79,7 @@ def main():
     pl_module.to('cuda')
     pl_module.eval()
 
-    # 加载ID图像
+    
     if os.path.isdir(args.id_images_root):
         id_images = get_all_files(args.id_images_root, extension_list=['.png', '.jpg', '.jpeg'])
         if len(id_images) < args.num_subject:
@@ -92,30 +92,30 @@ def main():
         print('id_images_root is not a file or directory')
         raise ValueError(args.id_images_root)
 
-    # 循环处理1m到6m的style roots
+    
     for i in range(0, 8):
         # 设置当前的style_images_root
         style_images_root = f'/media/gq/A40BA5C01A2F41D31/dacface/RaFDsource/emotion_{i}'
         style_images_root = os.path.join(root, style_images_root)
 
-        # 设置对应的save_root
+        
         save_root = os.path.join(args.save_root, f'style_{i}m')
         os.makedirs(save_root, exist_ok=True)
         print(f'Processing style root: {style_images_root}, saving to: {save_root}')
 
-        # 加载style_dataset
+        
         style_images = get_all_files(style_images_root, extension_list=['.png', '.jpg', '.jpeg'])
         style_images = natural_sort(style_images)
         style_dataset = ListDatasetWithIndex(style_images, flip_color=True)
         assert len(style_dataset) > 0, f"No images found in {style_images_root}"
 
-        # 如果ID图像是单个文件，调整id_images数量与style_dataset一致
+        
         if os.path.isfile(args.id_images_root):
             id_images = [args.id_images_root] * len(style_dataset)
             id_dataset = ListDatasetWithIndex(id_images, flip_color=True)
             args.num_image_per_subject = len(style_dataset)
 
-        # 设置writer（如果启用）
+        
         if args.use_writer:
             writer_save_root = os.path.join(save_root, 'record')
             writer = Writer(writer_save_root)
@@ -123,14 +123,14 @@ def main():
         else:
             writer = None
 
-        # 调用dataset_generate生成图像
+        
         dataset_generate(pl_module, style_dataset, id_dataset,
                          num_image_per_subject=args.num_image_per_subject, num_subject=args.num_subject,
                          batch_size=args.batch_size, num_workers=args.num_workers, save_root=save_root,
                          style_sampling_method=args.style_sampling_method,
                          num_partition=args.num_partition, partition_idx=args.partition_idx, writer=writer)
 
-        # 关闭writer（如果使用）
+        
         if args.use_writer:
             writer.close()
 
