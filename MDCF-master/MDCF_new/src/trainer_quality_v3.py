@@ -3,8 +3,7 @@
 trainer_quality_v2.py
 =====================
 
-Patch utility that **injects MS-SSIM + LPIPS losses** (含“隔 N 步计算 LPIPS”逻辑)
-以及重新平衡动态权重到你现有的 `trainernew.py` / `trainer_improved.py`.
+
 
 Usage
 -----
