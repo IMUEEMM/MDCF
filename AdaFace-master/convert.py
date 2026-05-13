@@ -75,7 +75,7 @@ def load_bin(path, rootdir, image_size=[112,112]):
 if __name__ == '__main__':
 
     parser = argparse.ArgumentParser(description='for face verification')
-    parser.add_argument("-r", "--rec_path", help="mxnet record file path", default='/datalkf/data/faces_webface_112x112', type=str)       # 原来的default='./faces_emore'
+    parser.add_argument("-r", "--rec_path", help="mxnet record file path", default='/datalkf/data/faces_webface_112x112', type=str)       
     parser.add_argument("--make_image_files", action='store_true')
     parser.add_argument("--make_validation_memfiles", action='store_true')
     parser.add_argument("--swap_color_channel", action='store_true')
