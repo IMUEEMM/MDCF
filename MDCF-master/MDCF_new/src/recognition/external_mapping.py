@@ -201,12 +201,7 @@ class ExternalMappingV3(nn.Module):
             ln = nn.LayerNorm(out_channel)
             setattr(self, 'ln_{}'.format(i), ln)
 
-    # 计算过程：
-    # 对特征图进行平均池化，生成patch的均值patch_mean。
-    # 计算每个patch的方差patch_var。
-    # 叠加均值和方差形成统计描述patch_stat。
-    # 使用权重channel_weight
-    # 对统计量进行调制和加权，生成最终的patch信息。
+    
     def forward(self, spatial_features):
         assert len(self.channels) == len(spatial_features)
         outs = []
