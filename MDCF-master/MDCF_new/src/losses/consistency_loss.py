@@ -13,30 +13,30 @@ def calculate_x0_from_eps(eps, noisy_images, timesteps, scheduler, clip=True):
     beta_prod_t = 1 - alpha_prod_t
     x0_pred = (noisy_images - beta_prod_t ** (0.5) * eps) / alpha_prod_t ** (0.5)
     if clip:
-        x0_pred = torch.clip(x0_pred, -1, 1)# 限制在 [-1, 1] 范围。
+        x0_pred = torch.clip(x0_pred, -1, 1)
     return x0_pred
 #
 def calc_time_depenent_loss(f1, f2, timesteps, version='simple_mean', max_timesteps=1000, metric='cossim', return_avg=True):
     if metric == 'cossim':
-        losses = (1 - (f1 * f2).sum(-1))#计算余弦相似度。
+        losses = (1 - (f1 * f2).sum(-1))
     elif metric == 'l1':
-        losses = mean_flat(torch.abs(f1 - f2))#的绝对差。
+        losses = mean_flat(torch.abs(f1 - f2))
     else:
         raise ValueError('')
-    if version == 'simple_mean':#如果 version 是 simple_mean，则不做额外加权，保留损失本身。
+    if version == 'simple_mean':
         losses = losses
-    elif 'polynomial' in version:#按多项式顺序为损失加权，order 控制权重递增 创建从 0 到 1 的权重张量，并根据 order 生成多项式。
+    elif 'polynomial' in version:
         order = float(version.split('_')[1])
         weights = np.linspace(0, 1, max_timesteps+1)**order
         weights_tensor = torch.tensor(weights, dtype=losses.dtype, device=losses.device)
         losses = (losses * weights_tensor[timesteps])
-    elif 'revpoly' in version:#则使用从 1 到 0 的反向多项式权重。
+    elif 'revpoly' in version:
         order = float(version.split('_')[1])
         weights = np.linspace(1, 0, max_timesteps+1)**order
         weights_tensor = torch.tensor(weights, dtype=losses.dtype, device=losses.device)
         losses = (losses * weights_tensor[timesteps])
 
-    elif 'hindge' in version:#则基于余弦相似度设定一个门限使用时间步对应的阈值来限定损失，确保小于阈值时才会累积损失。
+    elif 'hindge' in version:
         # when T = 0 : original -> add threshold
         # when T = 1000 : random noise -> as close as possible
         # hindge_0.3 : cossine similarity has to be at least 0.3 to avoid loss when T = 0
@@ -50,7 +50,7 @@ def calc_time_depenent_loss(f1, f2, timesteps, version='simple_mean', max_timest
         losses = torch.max(losses, threshold_tensor[timesteps])
         losses = losses
 
-    elif 'polyhindg' in version:#若 version 包含 polyhindg，则使用多项式权重和 hinge 门限组合
+    elif 'polyhindg' in version:
         assert metric == 'cossim'
         order = float(version.split('_')[1])
         threshold = 1 - float(version.split('_')[2])
@@ -89,9 +89,7 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
     x0_pred_norm = torch.norm(x0_pred_feature, 2, -1, keepdim=True)
     x0_pred_feature = x0_pred_feature / x0_pred_norm
 
-    #根据不同的损失来源计算 cossim_loss
-
-    #使用类别中心点计算
+    
     #look here
     #pdb.set_trace()
     if recognition_model.center is not None and pl_module.hparams.losses.identity_consistency_loss_source == 'center':
@@ -102,7 +100,7 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
                                        max_timesteps=pl_module.hparams.sampler.num_train_timesteps,
 
                                        )
-    #使用原始图像特征计算
+    
     elif pl_module.hparams.losses.identity_consistency_loss_source == 'image':
         orig_feature, _ = recognition_model(batch['image'])
         orig_feature_norm = torch.norm(orig_feature, 2, -1, keepdim=True)
@@ -113,11 +111,9 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
                                               version=pl_module.hparams.losses.identity_consistency_loss_version,
                                               max_timesteps=pl_module.hparams.sampler.num_train_timesteps,
                                               )
-    #混合损失来源计算
+   
     elif pl_module.hparams.losses.identity_consistency_loss_source == 'mix':###here
-        #当损失来源为 mix，即中心和图像特征的混合时，分别计算与中心和原始图像特征的损失。
-
-        #计算与中心特征的损失
+        
         if pl_module.hparams.losses.identity_consistency_loss_center_source == 'center':
             center = recognition_model.center(batch['class_label'])
             cossim_loss_center = calc_time_depenent_loss(x0_pred_feature, center,
@@ -126,7 +122,7 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
                                                   max_timesteps=pl_module.hparams.sampler.num_train_timesteps,
                                                   return_avg=False,
                                                   )
-        #计算与图像特征的损失
+        
         elif pl_module.hparams.losses.identity_consistency_loss_center_source == 'id_image':#here
             id_feature, _ = recognition_model(batch['id_image'])
             id_feature_norm = torch.norm(id_feature, 2, -1, keepdim=True)
@@ -150,7 +146,7 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
                                        max_timesteps=pl_module.hparams.sampler.num_train_timesteps,
                                        return_avg=False,
                                        )
-        #混合损失加权计算
+        
         order = float(pl_module.hparams.losses.identity_consistency_mix_loss_version.split('_')[1])
 
         if pl_module.hparams.losses.identity_consistency_loss_weight_start_bias > 0:
@@ -164,7 +160,7 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
         mix_weights = weights_tensor[timesteps]
 
         cossim_loss = cossim_loss_center * mix_weights + cossim_loss_image * (1-mix_weights)
-       #时间步裁剪 根据 time_cut_ratio，对损失的时间步进行裁剪，保证前 time_cut_index 的时间步不计入损失。
+      
         if pl_module.hparams.losses.identity_consistency_loss_time_cut > 0:
             time_cut_ratio = pl_module.hparams.losses.identity_consistency_loss_time_cut
             time_cut_index = int(len(weights_tensor) * time_cut_ratio)
@@ -183,9 +179,7 @@ def calc_identity_consistency_loss(eps, timesteps, noisy_images, batch, pl_modul
                                               version=pl_module.hparams.losses.identity_consistency_loss_version,
                                               max_timesteps=pl_module.hparams.sampler.num_train_timesteps,
                                               )
-    #计算空间一致性损失
-    #如果启用了空间一致性损失，则计算 spatial（空间特征）的均值和方差与原始图像的差异损失。
-     #使用 calc_time_depenent_loss 分别计算均值和方差的差异损失，并取平均值作为空间一致性损失 spatial_loss。
+    
     if pl_module.hparams.losses.spatial_consistency_loss_lambda > 0.0:
         pred_mean, pred_var = extract_mean_var(spatial)
         orig_feature, orig_spatial = recognition_model(batch['image'])
