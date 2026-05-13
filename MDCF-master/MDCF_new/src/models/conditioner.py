@@ -50,9 +50,7 @@ def make_condition(pl_module, condition_type, condition_source, batch):
     # condition_type: crossatt_and_stylemod
     # condition_source: patchstat_spatial_and_image
 
-    # 其中包括支持样式调制(stylemod)
-    # 和交叉注意力(cross_attn)
-    # 的功能。该模型可以通过以下方式进行条件控(unet)
+   
     elif condition_type == 'crossatt_and_stylemod' and condition_source == 'patchstat_spatial_and_image':
         assert 'id_image' in batch
         id_feat, id_cross_att = pl_module.label_mapping(batch['id_image'])
