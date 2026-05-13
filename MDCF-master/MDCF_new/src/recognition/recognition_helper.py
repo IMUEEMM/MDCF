@@ -68,7 +68,7 @@ import sys
 
 
 def download_ir_pretrained_statedict(backbone_name, dataset_name, loss_fn):
-    # 根据模型名称和数据集设置文件路径和文件 ID
+    
     if backbone_name == 'ir_101' and dataset_name == 'webface4m' and loss_fn == 'adaface':
         root = os_utils.get_project_root(project_name='dcface')
         _name = 'adaface_ir101_webface4m.ckpt'
@@ -78,17 +78,17 @@ def download_ir_pretrained_statedict(backbone_name, dataset_name, loss_fn):
     else:
         raise NotImplementedError()
 
-    # 设定模型检查点的完整路径
+   
     checkpoint_path = os.path.join(root, 'pretrained_models', _name)
 
-    # 创建保存模型的目录（如果不存在）
+    
     os.makedirs(os.path.dirname(checkpoint_path), exist_ok=True)
 
-    # 跳过下载步骤，直接加载本地模型文件
+   
     if not os.path.isfile(checkpoint_path):
-        raise FileNotFoundError(f"预训练模型文件未找到，请确保 {_name} 文件位于 {checkpoint_path}")
+        raise FileNotFoundError(f"The pre-trained model file was not found. Please ensure that the file {_name} is located in {checkpoint_path}.")
 
-    # 加载检查点文件并提取状态字典
+    
     checkpoint = torch.load(checkpoint_path, map_location='cpu')
     state_dict = checkpoint['state_dict']
     model_statedict = {k.replace('model.', ''): v for k, v in state_dict.items() if k.startswith('model.')}
@@ -216,11 +216,7 @@ class RecognitionModel(nn.Module):
         if self.swap_channel:
             x = torch.flip(x, dims=[1])
 
-        # from general_utils import img_utils
-        # import cv2
-        # cv2.imwrite('/mckim/temp/temp.png', img_utils.tensor_to_numpy(x[0].cpu()))
-        #feature：全局特征。
-        #spatials：局部空间特征，可能用于风格特征的计算。
+       
         feature, norm, spatials = self.backbone(x, return_spatial=self.recognition_config.return_spatial)
 
         if self.recognition_config.normalize_feature:
