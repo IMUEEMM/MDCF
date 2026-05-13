@@ -97,10 +97,10 @@ def style_image_sampler(style_sampling_method, num_image_per_subject, id_index_s
         #sim_df_dict = torch.load(os.path.join(pl_module.hparams.paths.repo_root, sim_df_path))['similarity_df']
         sim_df_path = '/home/vipuser/dcface-master/dcface/pretrained_models/simlist_ir_101_adaface_webface4m_faces_webface_112x112.pth'
 
-        print("文件路径11:",  sim_df_path)
-        print("文件是否存在:", os.path.exists( sim_df_path))
+        print("File path 11:",  sim_df_path)
+        print("Does the file exist:", os.path.exists( sim_df_path))
         loaded_data = torch.load(sim_df_path )
-        print("文件中的键:", loaded_data.keys())
+        print("key in file:", loaded_data.keys())
 
         sim_df_dict = torch.load(os.path.join(pl_module.hparams.paths.repo_root, sim_df_path))['similarity_df']
         id_dataloader = DataLoader(id_dataset, batch_size=64, num_workers=0, shuffle=False)
