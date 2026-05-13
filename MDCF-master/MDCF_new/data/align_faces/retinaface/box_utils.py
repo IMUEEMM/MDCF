@@ -133,7 +133,7 @@ def match(
     best_truth_overlap.index_fill_(0, best_prior_idx_filter, 2)  # ensure best prior
 
     # ensure every gt matches with its prior of max overlap
-    for j in range(best_prior_idx.size(0)):  # 判别此anchor是预测哪一个boxes
+    for j in range(best_prior_idx.size(0)):  
         best_truth_idx[best_prior_idx[j]] = j
 
     matches = box_gt[best_truth_idx]  # Shape: [num_priors, 4]
