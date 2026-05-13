@@ -92,17 +92,16 @@ class BaseMXDataset(Dataset):
         print('[INFO] input image resolution : {}'.format(resolution))
 
     def read_sample(self, index):
-        #从数据集中读取指定索引的样本图像及其对应的标签，返回处理后的图像数据和标签
-        idx = self.imgidx[index]#存储所有图像的索引。通过 index 获取图像在记录文件中的实际索引 idx。
-        s = self.record.read_idx(idx)#MXIndexedRecordIO 对象，用于从记录文件中读取图像和元数据。
-        #解包读取的记录header：包含元信息（如标签）。
-        #img：包含图像的二进制数据
-        header, img = mx.recordio.unpack(s)#从指定的索引读取数据。
+       
+        idx = self.imgidx[index]
+        s = self.record.read_idx(idx)
+        
+        header, img = mx.recordio.unpack(s)
         label = header.label
         if not isinstance(label, numbers.Number):
             label = label[0]
         label = torch.tensor(label, dtype=torch.long)
-        #使用 MXNet 的 imdecode 方法对图像进行解码，将二进制数据 img 转换为 NumPy 数组（RGB 格式）。
+        
 
         sample = mx.image.imdecode(img).asnumpy()
         if sample.shape[0] != self.resolution:
@@ -179,13 +178,13 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
                  target_transform=None,
                  resolution=112,
                  return_label=False,
-                 return_extra_same_label_samples=False,#否返回具有相同标签的其他样本。
+                 return_extra_same_label_samples=False,
                  subset='0-all',
                  deterministic=False,
                  encoded_rec=None,
                  return_identity_image='',
-                 return_face_contour='',#是否返回人脸轮廓信息。
-                 trim_outlier=False#是否排除异常值
+                 return_face_contour='',
+                 trim_outlier=False
                  ):
         super(FaceMXDataset, self).__init__(root_dir,
                                             swap_color_order=swap_color_order,
@@ -193,12 +192,12 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
                                             resolution=resolution)
         if isinstance(transform, list):
             # split transform for returning both 112x112 and 128x128
-            #随机变换，用于数据增强。
+            
 
             transform_random1, transform_random2, transform_determ1, transform_determ2 = transform
             self.transform_random1 = transform_random1
             self.transform_random2 = transform_random2
-            # 确定性变换，用于保持输入一致性。
+            
             self.transform_determ1 = transform_determ1
             self.transform_determ2 = transform_determ2
             self.split_transform = True
@@ -215,7 +214,7 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
             self.label_groups = {}
             for k, v in groupby.groups.items():
                 self.label_groups[k] = np.array(v)
-       #子集选择（subset）：
+       
         if subset == '0-all':
             start_index = 0
             end_index = len(self)
@@ -233,13 +232,13 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
         self.deterministic = deterministic
 
         self.encoded_rec = encoded_rec
-        #返回身份图像（return_identity_image）
+        
         self.return_identity_image = return_identity_image
         if return_identity_image:
             self.id_image_df = torch.load(os.path.join(os.environ.get('REPO_ROOT'), return_identity_image))['similarity_df']
         else:
             self.id_image_df = None
-        #返回人脸轮廓
+        
         self.return_face_contour = return_face_contour
         if return_face_contour:
             print('loading mask')
@@ -288,7 +287,7 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
         index = index + self.start_index
         return_dict = {}
 
-        sample, target, record_label = self.read_sample(index)#通过 read_sample 加载指定索引的样本和标签。
+        sample, target, record_label = self.read_sample(index)
         if self.trim_outlier:
             target_df = self.id_image_df[target.item()]
             cossim_to_center = target_df[target_df['data_index'] == index].cossim
@@ -296,7 +295,7 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
             is_inlier = cossim_to_center > outlier_threshold
             is_inlier = is_inlier.sample(1).item()
             if not is_inlier:
-                # resample # 重新采样
+                # resample 
                 index = target_df[(target_df['cossim'] > outlier_threshold) &
                                   (target_df['data_index'] > self.start_index) &
                                   (target_df['data_index'] < (self.start_index + len(self)))].sample().data_index.item()
@@ -320,15 +319,12 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
         if self.return_identity_image:
             repeat = 0
             while True:
-                #从id_image_df数据框中选出与目标类别（target.item()）相对应的记录。
-                #.loc[0:3].sample(1)：从前3条记录中随机选取1条。
-                #good_image_index != index：确保选取的图像与当前索引不同，避免重复返回当前样本。
-                ## 从相同目标类别中选出一张图像 (最多前3张)
+                
                 good_image_index = self.id_image_df[target.item()].loc[0:3].sample(1)['data_index'].item()
                 repeat += 1
-                # 如果重复次数超过10次，打印错误信息并退出循环
+               
                 if repeat > 10: print('repeat error')
-                # 如果选出的图像索引不等于当前索引，或已重复超过10次，跳出循环
+                
                 if good_image_index != index or repeat > 10:
                     break
             id_image, id_target, id_record_label = self.read_sample(good_image_index)
@@ -337,7 +333,7 @@ class FaceMXDataset(LabelConvertedMXFaceDataset):
             return_dict['id_image'] = id_image
 
         if self.return_face_contour:
-            return_dict['face_contour'] = self.mask[index]#获取当前索引对应的人脸轮廓掩码。
+            return_dict['face_contour'] = self.mask[index]
 
         if self.return_extra_same_label_samples:
             same_label_index = self.label_groups[record_label.item()]
