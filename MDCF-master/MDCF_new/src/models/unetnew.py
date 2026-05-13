@@ -36,7 +36,7 @@ class ChannelConditionLayer(nn.Module):
         self.in_channels = in_channels
         #print(f"Initializing ChannelConditionLayer with in_channels={in_channels}")
 
-        # 调整modulation网络,使用更大的中间层来处理更多的通道
+        
         self.modulation = nn.Sequential(
             nn.Linear(512, 256),
             nn.ReLU(),
@@ -47,13 +47,13 @@ class ChannelConditionLayer(nn.Module):
         B, C = x.shape[:2]
         #print(f"ChannelCondition input shapes - x: {x.shape}, condition: {condition.shape}")#ChannelCondition input shapes - x: torch.Size([16, 128, 112, 112]), condition: torch.Size([16, 512])
 
-        # 生成scale和shift参数
+        
         scale_shift = self.modulation(condition)  # [B, in_channels * 2]
 
-        # 将输出分成scale和shift
-        scale, shift = scale_shift.chunk(2, dim=1)  # 每个都是[B, in_channels]
+        
+        scale, shift = scale_shift.chunk(2, dim=1)  # [B, in_channels]
 
-        # 扩展维度并应用
+       
         scale = scale.view(B, -1, 1, 1)  # [B, in_channels, 1, 1]
         shift = shift.view(B, -1, 1, 1)  # [B, in_channels, 1, 1]
 
@@ -70,7 +70,7 @@ class SpatialConditionLayer(nn.Module):
 
     def forward(self, x, condition):
         B, C, H, W = x.shape
-        # 空间注意力机制
+        
         queries = self.query_proj(x.view(B, C, -1).transpose(1, 2))
         keys = self.key_proj(condition.transpose(1, 2))
         values = self.value_proj(condition.transpose(1, 2))
@@ -239,9 +239,7 @@ class TimestepBlock(nn.Module):
         Apply the module to `x` given `emb` timestep embeddings.
         """
 
-#TimestepEmbedSequential 是一个特殊的 nn.Sequential 子类，
-# 它不仅可以传递输入 x，还可以将时间步嵌入（emb）和其他条件（
-# 如 cross_attn 和 stylemod）传递给子层。这样设计的目的是在 U-Net 中的每个模块中利用时间和条件信息。
+
 class TimestepEmbedSequential(nn.Sequential, TimestepBlock):
     """
     A sequential module that passes timestep embeddings to the children that
@@ -415,7 +413,7 @@ class ResBlock(TimestepBlock):
         )
 
     def _forward(self, x, emb):
-        #emb = emb + stylemod #首先通过第一个 ResBlock，传入 x 和 emb（包含时间步信息和可能的样式特征 stylemod），ResBlock 会使用 emb 对特征进行调制。
+        
         if self.updown:
             in_rest, in_conv = self.in_layers[:-1], self.in_layers[-1]
             h = in_rest(x)
@@ -486,8 +484,7 @@ class AttentionBlock(nn.Module):
             return checkpoint(self._forward, (x, cross_attn), self.parameters(), True)
         else:
             return self._forward(x, cross_attn)
-    #接着通过 AttentionBlock，传入 x 和 cross_attn（身份特征），
-    # AttentionBlock 会使用 cross_attn 特征来调制输入 x，实现身份特征在空间上的调制
+    
     def _forward(self, x, cross_attn=None):
         b, c, *spatial = x.shape
         x = x.reshape(b, c, -1)
@@ -696,22 +693,18 @@ class UNetModel(nn.Module):
 
         ch = input_ch = int(channel_mult[0] * model_channels)
 
-        #第一层卷积：初始化时，input_blocks 包含一个卷积层，将输入图像的通道数（例如 RGB 的 in_channels=3）映射到第一个特征通道数 ch。
-        # 这一层会调整输入图像的通道数量，使其与后续层兼容。
-        #TimestepEmbedSequential 包装了卷积层，可以在 forward 传递中接收 x 和时间步嵌入 emb 等条件。
+       
         self.input_blocks = nn.ModuleList(
             [TimestepEmbedSequential(conv_nd(dims, in_channels, ch, 3, padding=1))]
         )
-        #input_block_chans 和 ds 的初始化 input_block_chans：记录了每个 input_block 的通道数，用于后续层的连接。
-        #ds：初始化为 1，用于追踪当前特征的空间分辨率。
+        
         self._feature_size = ch
         input_block_chans = [ch]
         ds = 1
         skip_downsample_level = 4
-        #控制不同层的通道增大倍数。每个 level 都会调整特征图的通道数，使其在逐层传递过程中逐步增加。
+        
         for level, mult in enumerate(channel_mult):
-            #ResBlock：残差块接收当前通道数ch和时间嵌入
-            # emb，并将输出通道调整为mult * model_channels。残差块的作用是对输入特征进行非线性变换和增强特征表达能力。
+           
             for _ in range(num_res_blocks):
                 layers = [
                     ResBlock(
@@ -724,11 +717,11 @@ class UNetModel(nn.Module):
                         use_scale_shift_norm=use_scale_shift_norm,
                     )
                 ]
-                #ch更新：更新ch为新的通道数，以便后续的块能保持一致的通道维度。
+               
                 ch = int(mult * model_channels)
-                #根据 attention_resolutions 配置，如果当前层的分辨率满足条件，
+               
                 if ds in attention_resolutions:
-                    #根据attention_resolutions配置，如果当前层的分辨率满足条件，
+                    
                     layers.append(
                         AttentionBlock(
                             ch,
@@ -739,20 +732,15 @@ class UNetModel(nn.Module):
                             encoder_channels=cross_attn_encoder_channels
                         )
                     )
-                #构建 TimestepEmbedSequential 并添加到 input_block
-                # 每次构建的 layers（包括残差块和注意力块）会打包成一个 TimestepEmbedSequential 模块，并添加到 input_blocks 中：
-                #也就是说，*layers 将 layers 列表中的每个元素都变成了 TimestepEmbedSequential 的一个单独的参数。
-                #在 Python 中，* 是一个解包（unpacking）操作符。在这一行代码中
-                #*layers 的作用是将列表 layers 中的元素逐个解包，
-                # 并作为单独的参数传递给 TimestepEmbedSequential。让我们详细解释一下这个过程。
+                
 
                 self.input_blocks.append(TimestepEmbedSequential(*layers))#
                 #TimestepEmbedSequential(ResBlock(...), AttentionBlock(...), ResBlock(...))
 
-                self._feature_size += ch#记录当前特征通道数，方便后续网络的结构连接
+                self._feature_size += ch
                 input_block_chans.append(ch)
 
-            if level != len(channel_mult) - 1:#在每个 level 的末尾，如果还未到最后一层，就添加下采样层，使特征图分辨率减少，通道数增加：
+            if level != len(channel_mult) - 1:
                 out_ch = ch
                 self.input_blocks.append(
                     TimestepEmbedSequential(
@@ -775,7 +763,7 @@ class UNetModel(nn.Module):
                 )
                 ch = out_ch
                 input_block_chans.append(ch)
-                ds *= 2#倍增 ds，表示当前特征图分辨率降低了 2 倍。
+                ds *= 2
                 self._feature_size += ch
 
         self.middle_block = TimestepEmbedSequential(
@@ -859,13 +847,13 @@ class UNetModel(nn.Module):
             zero_module(conv_nd(dims, input_ch, out_channels, 3, padding=1)),
         )
         #new add gq
-        # 保留域适应层
+        
         self.domain_adapter = nn.ModuleDict({
             'input': nn.Conv2d(self.in_channels, self.in_channels, 1),
             #'mid': nn.Conv2d(512, 512, 1)
         })
 
-        # 添加条件融合层
+        
         #pdb.set_trace()
         #128
         # print(f"\nInitializing condition fusion layersnew:")
@@ -878,14 +866,7 @@ class UNetModel(nn.Module):
         })
 
     def inject_condition(self, h, cross_attn, stylemod, emb):
-        """
-        注入条件信息到特征图中
-        Args:
-            h (tensor): 特征图 [B, model_channels, H, W]
-            cross_attn: 交叉注意力特征
-            stylemod: 风格特征
-            emb: 时间嵌入
-        """
+       
         # print(f"\nInject condition shapes:")
         # print(f"h: {h.shape}")
         # print(f"cross_attn: {cross_attn.shape if cross_attn is not None else None}")
@@ -899,15 +880,15 @@ class UNetModel(nn.Module):
         # stylemod: torch.Size([16, 512])
         # emb: torch.Size([16, 512])
 
-        # 1. 空间维度条件注入
+        # 1. Spatial Dimension Condition Injection
         if cross_attn is not None:
             h = self.condition_fusion['spatial'](h, cross_attn)
 
-        # 2. 通道维度条件注入
+        # 2. Channel Dimension Condition Injection
         if stylemod is not None:
             h = self.condition_fusion['channel'](h, stylemod)
 
-        # 3. 语义维度条件注入
+        # 3. Semantic dimension conditional injection
         h = self.condition_fusion['semantic'](h, emb)
 
         return h
@@ -949,7 +930,7 @@ class UNetModel(nn.Module):
         elif torch.is_tensor(timesteps) and len(timesteps.shape) == 0:
             timesteps = timesteps[None].to(x.device)
 
-        # 1. 时间编码
+        
         #print('new')
         emb = self.time_embed(timestep_embedding(timesteps, self.model_channels))
 
@@ -957,7 +938,7 @@ class UNetModel(nn.Module):
             assert y.shape == (x.shape[0],)
             emb = emb + self.label_emb(y)
 
-        # 2. 处理条件
+        
         if self.condition_type == 'crossatt_and_stylemod':
             cross_attn = encoder_hidden_states['cross_attn']
             stylemod = encoder_hidden_states['stylemod']
@@ -970,46 +951,46 @@ class UNetModel(nn.Module):
             cross_attn = None
             stylemod = None
 
-        # 3. 初始特征提取
-        initial_h = x.type(self.dtype)  # 保存初始输入
+       
+        initial_h = x.type(self.dtype)  
         h = self.domain_adapter['input'](initial_h)
 
-        # 4. 第一个卷积块 - 添加条件注入和残差
-        h = self.input_blocks[0](h, emb)  # 先通过第一个卷积层
-        conv_identity = h  # 保存条件注入前的特征
+        
+        h = self.input_blocks[0](h, emb)  
+        conv_identity = h  
         h = self.inject_condition(h, cross_attn, stylemod, emb)
         if h.shape == conv_identity.shape:
-            h = h + 0.1 * conv_identity  # 添加带权重的残差连接
+            h = h + 0.1 * conv_identity  
         hs.append(h)
 
-        # 5. 其余输入块
+        
         for module in self.input_blocks[1:]:
-            input_identity = h  # 保存输入块处理前的特征
+            input_identity = h  
             h = module(h, emb, cross_attn=cross_attn, stylemod=stylemod)
             if h.shape == input_identity.shape:
-                h = h + 0.1 * input_identity  # 添加带权重的残差连接
+                h = h + 0.1 * input_identity  
             hs.append(h)
 
-        # 6. 中间块
-        middle_identity = h  # 保存中间块处理前的特征
+        
+        middle_identity = h 
         h = self.middle_block(h, emb, cross_attn=cross_attn, stylemod=stylemod)
         if h.shape == middle_identity.shape:
-            h = h + 0.1 * middle_identity  # 添加带权重的残差连接
+            h = h + 0.1 * middle_identity  
 
-        # 7. 输出块
+        
         for module in self.output_blocks:
             h = torch.cat([h, hs.pop()], dim=1)
-            output_identity = h  # 保存输出块处理前的特征
+            output_identity = h  
             h = module(h, emb, cross_attn=cross_attn, stylemod=stylemod)
-            # 由于cat操作，这里的维度可能不匹配，需要检查
+            
             if h.shape == output_identity.shape:
-                h = h + 0.1 * output_identity  # 添加带权重的残差连接
+                h = h + 0.1 * output_identity  
 
-        # 8. 最终输出
+        
         h = h.type(x.dtype)
-        # 如果维度匹配，添加全局残差
+       
         if h.shape == initial_h.shape:
-            h = h + 0.05 * initial_h  # 全局残差使用更小的权重
+            h = h + 0.05 * initial_h  
 
         out = self.out(h)
         sample, variance = torch.split(out, 3, dim=1)
@@ -1114,12 +1095,7 @@ class EncoderUNetModel(nn.Module):
 
         ch = int(channel_mult[0] * model_channels)
 
-        #nn.Sequential 是 PyTorch 中的一种便捷方式，
-        # 它可以将一系列层（如卷积层、激活层等）按顺序组合成一个整体。nn.Sequential 会将输入从第一层依次传递到最后一层
-
-        #TimestepEmbedSequential 继承自 nn.Sequential，但它增加了一个特殊功能：不仅可以传递输入 x，
-        # 还可以将额外的条件（如时间步嵌入 emb、跨注意力 cross_attn、样式调制 stylemod 等）传递给每一层。
-        # 其目的在于，能够在深度网络的不同层次中融合这些条件信息。
+      
         self.input_blocks = nn.ModuleList(
             [TimestepEmbedSequential(conv_nd(dims, in_channels, ch, 3, padding=1))]
         )
