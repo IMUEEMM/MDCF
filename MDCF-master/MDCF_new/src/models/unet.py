@@ -163,9 +163,7 @@ class TimestepBlock(nn.Module):
         Apply the module to `x` given `emb` timestep embeddings.
         """
 
-#TimestepEmbedSequential 是一个特殊的 nn.Sequential 子类，
-# 它不仅可以传递输入 x，还可以将时间步嵌入（emb）和其他条件（
-# 如 cross_attn 和 stylemod）传递给子层。这样设计的目的是在 U-Net 中的每个模块中利用时间和条件信息。
+
 class TimestepEmbedSequential(nn.Sequential, TimestepBlock):
     """
     A sequential module that passes timestep embeddings to the children that
@@ -339,7 +337,7 @@ class ResBlock(TimestepBlock):
         )
 
     def _forward(self, x, emb):
-        #emb = emb + stylemod #首先通过第一个 ResBlock，传入 x 和 emb（包含时间步信息和可能的样式特征 stylemod），ResBlock 会使用 emb 对特征进行调制。
+        #emb = emb + stylemod 
         if self.updown:
             in_rest, in_conv = self.in_layers[:-1], self.in_layers[-1]
             h = in_rest(x)
@@ -410,8 +408,7 @@ class AttentionBlock(nn.Module):
             return checkpoint(self._forward, (x, cross_attn), self.parameters(), True)
         else:
             return self._forward(x, cross_attn)
-    #接着通过 AttentionBlock，传入 x 和 cross_attn（身份特征），
-    # AttentionBlock 会使用 cross_attn 特征来调制输入 x，实现身份特征在空间上的调制
+    
     def _forward(self, x, cross_attn=None):
         b, c, *spatial = x.shape
         x = x.reshape(b, c, -1)
@@ -620,22 +617,18 @@ class UNetModel(nn.Module):
 
         ch = input_ch = int(channel_mult[0] * model_channels)
 
-        #第一层卷积：初始化时，input_blocks 包含一个卷积层，将输入图像的通道数（例如 RGB 的 in_channels=3）映射到第一个特征通道数 ch。
-        # 这一层会调整输入图像的通道数量，使其与后续层兼容。
-        #TimestepEmbedSequential 包装了卷积层，可以在 forward 传递中接收 x 和时间步嵌入 emb 等条件。
+        
         self.input_blocks = nn.ModuleList(
             [TimestepEmbedSequential(conv_nd(dims, in_channels, ch, 3, padding=1))]
         )
-        #input_block_chans 和 ds 的初始化 input_block_chans：记录了每个 input_block 的通道数，用于后续层的连接。
-        #ds：初始化为 1，用于追踪当前特征的空间分辨率。
+       
         self._feature_size = ch
         input_block_chans = [ch]
         ds = 1
         skip_downsample_level = 4
-        #控制不同层的通道增大倍数。每个 level 都会调整特征图的通道数，使其在逐层传递过程中逐步增加。
+       
         for level, mult in enumerate(channel_mult):
-            #ResBlock：残差块接收当前通道数ch和时间嵌入
-            # emb，并将输出通道调整为mult * model_channels。残差块的作用是对输入特征进行非线性变换和增强特征表达能力。
+            
             for _ in range(num_res_blocks):
                 layers = [
                     ResBlock(
@@ -648,11 +641,11 @@ class UNetModel(nn.Module):
                         use_scale_shift_norm=use_scale_shift_norm,
                     )
                 ]
-                #ch更新：更新ch为新的通道数，以便后续的块能保持一致的通道维度。
+                
                 ch = int(mult * model_channels)
-                #根据 attention_resolutions 配置，如果当前层的分辨率满足条件，
+               
                 if ds in attention_resolutions:
-                    #根据attention_resolutions配置，如果当前层的分辨率满足条件，
+                    
                     layers.append(
                         AttentionBlock(
                             ch,
@@ -663,20 +656,15 @@ class UNetModel(nn.Module):
                             encoder_channels=cross_attn_encoder_channels
                         )
                     )
-                #构建 TimestepEmbedSequential 并添加到 input_block
-                # 每次构建的 layers（包括残差块和注意力块）会打包成一个 TimestepEmbedSequential 模块，并添加到 input_blocks 中：
-                #也就是说，*layers 将 layers 列表中的每个元素都变成了 TimestepEmbedSequential 的一个单独的参数。
-                #在 Python 中，* 是一个解包（unpacking）操作符。在这一行代码中
-                #*layers 的作用是将列表 layers 中的元素逐个解包，
-                # 并作为单独的参数传递给 TimestepEmbedSequential。让我们详细解释一下这个过程。
+                
 
                 self.input_blocks.append(TimestepEmbedSequential(*layers))#
                 #TimestepEmbedSequential(ResBlock(...), AttentionBlock(...), ResBlock(...))
 
-                self._feature_size += ch#记录当前特征通道数，方便后续网络的结构连接
+                self._feature_size += ch
                 input_block_chans.append(ch)
 
-            if level != len(channel_mult) - 1:#在每个 level 的末尾，如果还未到最后一层，就添加下采样层，使特征图分辨率减少，通道数增加：
+            if level != len(channel_mult) - 1:
                 out_ch = ch
                 self.input_blocks.append(
                     TimestepEmbedSequential(
@@ -699,7 +687,7 @@ class UNetModel(nn.Module):
                 )
                 ch = out_ch
                 input_block_chans.append(ch)
-                ds *= 2#倍增 ds，表示当前特征图分辨率降低了 2 倍。
+                ds *= 2
                 self._feature_size += ch
 
         self.middle_block = TimestepEmbedSequential(
@@ -826,8 +814,7 @@ class UNetModel(nn.Module):
         if self.num_classes is not None:
             assert y.shape == (x.shape[0],)
             emb = emb + self.label_emb(y)
-        #，Mixing Stage 应该是通过将 id 和 style 的特征传递给
-        # encoder_hidden_states 中的 cross_attn 和 stylemod，并将其作为条件输入给 UNetModel。UNetModel 在前向传播中使用这些特征来影响生成的图像。
+        
         if self.condition_type == 'crossatt_and_stylemod':##here to
             cross_attn = encoder_hidden_states['cross_attn']
             stylemod = encoder_hidden_states['stylemod']
@@ -955,12 +942,7 @@ class EncoderUNetModel(nn.Module):
 
         ch = int(channel_mult[0] * model_channels)
 
-        #nn.Sequential 是 PyTorch 中的一种便捷方式，
-        # 它可以将一系列层（如卷积层、激活层等）按顺序组合成一个整体。nn.Sequential 会将输入从第一层依次传递到最后一层
-
-        #TimestepEmbedSequential 继承自 nn.Sequential，但它增加了一个特殊功能：不仅可以传递输入 x，
-        # 还可以将额外的条件（如时间步嵌入 emb、跨注意力 cross_attn、样式调制 stylemod 等）传递给每一层。
-        # 其目的在于，能够在深度网络的不同层次中融合这些条件信息。
+       
         self.input_blocks = nn.ModuleList(
             [TimestepEmbedSequential(conv_nd(dims, in_channels, ch, 3, padding=1))]
         )
