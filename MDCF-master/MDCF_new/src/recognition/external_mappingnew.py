@@ -201,12 +201,12 @@ class ExternalMappingV3(nn.Module):
             ln = nn.LayerNorm(out_channel)
             setattr(self, 'ln_{}'.format(i), ln)
 
-    # 计算过程：
-    # 对特征图进行平均池化，生成patch的均值patch_mean。
-    # 计算每个patch的方差patch_var。
-    # 叠加均值和方差形成统计描述patch_stat。
-    # 使用权重channel_weight
-    # 对统计量进行调制和加权，生成最终的patch信息。
+    # Calculation Process:
+    # Perform average pooling on the feature map to generate the mean of the patches, `patch_mean`.
+    # Calculate the variance of each patch, `patch_var`.
+    # Combine the mean and variance to form the statistical description, `patch_stat`.
+    # Use weights, `channel_weight`.
+    # Modulate and weight the statistics to generate the final patch information.
     def forward(self, spatial_features):
         assert len(self.channels) == len(spatial_features)
         outs = []
@@ -283,7 +283,7 @@ class ExternalMappingV4(nn.Module):
         self.cross_attn_adapter = nn.Conv1d(in_channels=512, out_channels=1024, kernel_size=1)
 
         #gq
-        # 增加局部特征提取
+        # Increase local feature extraction
         self.local_conv = nn.ModuleDict({
             str(i): nn.Conv2d(out_channel, out_channel, 3, padding=1)
             for i in range(len(self.channels))
@@ -305,7 +305,7 @@ class ExternalMappingV4(nn.Module):
             feature = attention(feature) * feature
             # gq
             feature = norm(conv(relu(feature)))
-            # 增加局部特征#gq
+            
             print('news local_fea')
             local_feat = self.local_conv[str(i)](feature)
             feature = feature + local_feat
@@ -342,7 +342,7 @@ class ExternalMappingV4Dropout(nn.Module):
         super(ExternalMappingV4Dropout, self).__init__()
         self.return_spatial = return_spatial
         self.channels = [get_dim([idx]) for idx in self.return_spatial]
-        self.spatial_dims = get_spatial(self.return_spatial)#使用列表推导式，通过 `get_dim` 函数获取每个 `return_spatial` 索引对应的通道数。
+        self.spatial_dims = get_spatial(self.return_spatial)
         self.out_size = tuple(out_size)
 
         for i, chn in enumerate(self.channels):
@@ -350,17 +350,17 @@ class ExternalMappingV4Dropout(nn.Module):
             conv = nn.Conv2d(in_channels=chn, out_channels=out_channel, kernel_size=1, stride=1)
             norm = nn.BatchNorm2d(out_channel)
             relu = nn.PReLU()
-            channel_weight = nn.ParameterList([nn.Parameter(torch.Tensor(out_channel, 2))])#使用 nn.ParameterList 包含一个 nn.Parameter，形状为 (out_channel, 2)
+            channel_weight = nn.ParameterList([nn.Parameter(torch.Tensor(out_channel, 2))])
             channel_weight[0].data.fill_(0.5)
             dropout = nn.Dropout(dropout_prob)
-            #动态设置属性 这样可以根据 self.channels 的长度动态创建多个卷积、归一化、激活和 Dropout 层。
+            
             setattr(self, 'conv_{}'.format(i), conv)
             setattr(self, 'norm_{}'.format(i), norm)
             setattr(self, 'relu_{}'.format(i), relu)
             setattr(self, 'channel_weight_{}'.format(i), channel_weight)
             setattr(self, 'dropout_{}'.format(i), dropout)
 
-            #定义位置编码
+           
             pos_emb_init = positionalencoding1d(out_channel, (self.out_size[0] * self.out_size[1]) + 1) - 0.5
             pos_embedding = nn.ParameterList([nn.Parameter(pos_emb_init)])
             setattr(self, 'pos_emb_{}'.format(i), pos_embedding)
@@ -378,18 +378,11 @@ class ExternalMappingV4Dropout(nn.Module):
             setattr(self, f'attention_{i}', attention_net)
         #-
 
-        ### 定义跨注意力适配器
+        
         self.cross_attn_adapter = nn.Conv1d(in_channels=512, out_channels=1024, kernel_size=1)
 
         # gq
-        # # 增加局部特征提取
-        # - 使用
-        # `nn.ModuleDict`
-        # 动态创建多个卷积层，每个卷积层负责提取局部特征。
-        # 卷积，捕捉局部空间特征。
-        # - `padding = 1
-        # `：保持空间尺寸不变。
-        # - ** `str(i)` **：键为字符串形式的索引，如
+        
         self.local_conv = nn.ModuleDict({
             str(i): nn.Conv2d(chn, chn, 3, padding=1)
             for i in range(len(self.channels))
@@ -399,7 +392,7 @@ class ExternalMappingV4Dropout(nn.Module):
         assert len(self.channels) == len(spatial_features)
         outs = []
         for i, feature in enumerate(spatial_features):
-            #动态获取层和参数
+           
             print(f"Feature {i} shape after attention: {feature.shape}")
             relu = getattr(self, 'relu_{}'.format(i))
             conv = getattr(self, 'conv_{}'.format(i))
@@ -415,12 +408,12 @@ class ExternalMappingV4Dropout(nn.Module):
 
 
 
-            #获取注意力模块并应用
+           
             attention = getattr(self, f'attention_{i}')
 
             feature = attention(feature) * feature
 
-            # 增加局部特征
+           
             print('news local_fea')
             local_feat = self.local_conv[str(i)](feature)
             feature = feature + local_feat
