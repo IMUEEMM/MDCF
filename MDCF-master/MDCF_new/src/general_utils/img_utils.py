@@ -78,7 +78,7 @@ def stack_images(images, num_cols, num_rows, pershape=(112,112)):
 def prepare_text_img(text, height=300, width=30, fontsize=16, textcolor='C1', fontweight='normal', bg_color='white'):
     text_kwargs = dict(ha='center', va='center', fontsize=fontsize, color=textcolor, fontweight=fontweight)
     #px = 1/plt.rcParams['figure.dpi']  # pixel in inches
-    # 检查输入参数
+    
     if height <= 0 or width <= 0:
         raise ValueError(f"Invalid dimensions for text image: height={height}, width={width}. Both must be > 0.")
     if not isinstance(bg_color, str):
