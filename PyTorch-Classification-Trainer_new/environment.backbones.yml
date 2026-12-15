@@ -1,0 +1,29 @@
+name: cls-backbones
+channels:
+  - pytorch
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pytorch
+  - torchvision
+  - cpuonly
+  - pip:
+      - basetrainer
+      - pybaseutils>=0.7.6
+      - easydict
+      - matplotlib
+      - numpy
+      - opencv-python
+      - pandas
+      - pillow
+      - pyyaml
+      - scikit-image
+      - scikit-learn
+      - scipy
+      - seaborn
+      - tensorboard
+      - tensorboardX
+      - timm>=1.0.20
+      - tqdm
+      - xmltodict

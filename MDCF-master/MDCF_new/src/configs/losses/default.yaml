@@ -1,0 +1,27 @@
+
+# 基础损失
+mse_loss_lambda: 1.0
+
+# 身份一致性（提高权重）
+identity_consistency_loss_lambda: 2  # 从0.08提高到0.10
+
+# 新增损失（降低权重）
+perceptual_loss_lambda: 0.15  # 从0.10降到0.05
+feature_matching_loss_lambda: 0.05  # 从0.05降到0.02
+
+# 可选：启用空间一致性
+spatial_consistency_loss_lambda: 0.0  # 轻微启用
+
+# 保持原有配置
+identity_consistency_loss_version: simple_mean
+identity_consistency_mix_loss_version: polynomial_1
+identity_consistency_loss_source: mix
+identity_consistency_loss_center_source: id_image
+identity_consistency_loss_time_cut: 0.0
+identity_consistency_loss_weight_start_bias: 0.0
+
+# 其他保持为0
+latent_mixup_loss_lambda: 0.0
+face_contour_loss_lambda: 0.0
+use_adaptive_weights: false
+

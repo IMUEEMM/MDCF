@@ -1,0 +1,34 @@
+# Training dataset, supports multiple datasets
+train_data:
+  - '/home/dm/nasdata/dataset/csdn/emotion/emotion-domestic/train'
+  - '/home/dm/nasdata/dataset/csdn/emotion/MMAFEDB/train'
+# test data set
+test_data:
+  - '/home/dm/nasdata/dataset/csdn/emotion/emotion-domestic/test'
+
+# class file
+class_name: 'data/class_name.txt'
+train_transform: "train"       # Data augmentation methods used in training
+test_transform: "val"          # Data augmentation methods used in testing
+work_dir: "work_space/"        # Directory for saving output models
+net_type: "mobilenet_v2"       # Backbone network, supports: ResNet18/50, MobileNet v2, GoogleNet, Inception v3
+width_mult: 1.0
+input_size: [ 112,112 ]        # Model input size
+rgb_mean: [ 0.5, 0.5, 0.5 ]    # for normalize inputs to [-1, 1],Sequence of means for each channel.
+rgb_std: [ 0.5, 0.5, 0.5 ]     # for normalize,Sequence of standard deviations for each channel.
+batch_size: 128
+lr: 0.01                       # Initial learning rate
+optim_type: "SGD"              # Choose an optimizer，SGD,Adam
+loss_type: "CrossEntropyLoss"  # Choose a loss function: CrossEntropyLoss and LabelSmoothing are supported.
+momentum: 0.9                  # SGD momentum
+num_epochs: 100                # Number of training cycles
+num_warn_up: 3                 # warn-up count
+num_workers: 8                 # Number of data loading worker processes
+weight_decay: 0.0005           # weight_decay, defaults to 5e-4
+scheduler: "multi-step"        # Learning rate adjustment strategy
+milestones: [ 20,50,80 ]       # Lowering the learning rate
+gpu_id: [ 0 ]                  # GPU ID
+log_freq: 50                   # LOG printing frequency
+progress: True                 # Should a progress bar be displayed?
+pretrained: True               # Should a pretrained model be used?
+finetune: False                # Should I perform fine-tuning?

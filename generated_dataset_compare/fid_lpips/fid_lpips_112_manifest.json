@@ -1,0 +1,20 @@
+{
+  "real_dir": "/data/adaface_data/webface_lkf/webface",
+  "real_stats_name": "real_webface",
+  "datasets": {
+    "MDCF": "/data/adaface_data/MDCF",
+    "SynFace": "/data/adaface_data/SynFace",
+    "DigiFace": "/data/adaface_data/DigiFace",
+    "DCFace": "/data/adaface_data/DCFace"
+  },
+  "image_size": 112,
+  "n_pairs": 5000,
+  "fid_batch_size": 128,
+  "lpips_batch_size": 128,
+  "num_workers": 4,
+  "seed": 42,
+  "resume": true,
+  "use_folder_fallback": true,
+  "lpips_net": "alex",
+  "device": "cuda"
+}
